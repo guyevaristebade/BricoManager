@@ -62,12 +62,14 @@ Un outil automatique ne détecte qu'une partie des problèmes d'accessibilité.
 
 ## Ce qui n'a pas été testé
 
-- **Docker** et la commande `prisma migrate deploy` : impossibles à lancer dans l'environnement de test. La migration
-  elle-même a été appliquée directement à PostgreSQL, y compris sur l'ancien schéma, mais sur une base sans données.
+- **Docker** : impossible à lancer dans l'environnement de test.
+- **Migration avec des données existantes** : elle a été appliquée à l'ancien schéma, mais vide. Fais une sauvegarde
+  avant de l'appliquer à une base qui contient des données.
 - **Cloudinary** avec un vrai compte : les tests utilisent le stockage local.
 - **Safari et Firefox**, et un vrai téléphone.
 - **La charge** : beaucoup d'utilisateurs en même temps.
 
 ## Relancer les tests
 
-Les commandes sont dans le `README.md`. GitHub est aussi configuré pour les lancer à chaque envoi de code.
+Les commandes sont dans le `README.md`. GitHub les lance aussi à chaque envoi de code, et le premier
+passage a réussi, migration comprise.
