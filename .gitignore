@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+.env
+.env.local
+dist/
+.next/
+uploads/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo

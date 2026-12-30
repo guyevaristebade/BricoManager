@@ -1,24 +1,14 @@
 import { Router } from 'express';
-import { authenticatedUser } from '@common/middlewares/auth.middleware';
-import { createToolSchema, toolController } from '@modules/tools';
-import { upload } from '@common/utils/file';
-import { zodValidator } from '@common/middlewares/zodValidator.middleware';
-import { updateLocationSchema } from '@modules/locations';
+import { imageUpload } from '@common/middlewares/upload.middleware';
+import { validateBody } from '@common/middlewares/validate.middleware';
+import { toolController } from './tool.controller';
+import { createToolSchema, updateToolSchema } from './tool.dto';
 
 export const toolRouter = Router();
 
-toolRouter.post('/', authenticatedUser, upload.single('image'), zodValidator(createToolSchema), toolController.create);
-
-toolRouter.get('/', authenticatedUser, toolController.findAll);
-
-toolRouter.get('/:id', authenticatedUser, toolController.findById);
-
-toolRouter.delete('/:id', authenticatedUser, toolController.delete);
-
-toolRouter.patch(
-    '/:id',
-    authenticatedUser,
-    upload.single('image'),
-    zodValidator(updateLocationSchema),
-    toolController.update
-);
+// L'envoi est lu avant la validation : sans cela, req.body est vide pour un formulaire avec photo.
+toolRouter.get('/', toolController.findAll);
+toolRouter.get('/:id', toolController.findById);
+toolRouter.post('/', imageUpload, validateBody(createToolSchema), toolController.create);
+toolRouter.patch('/:id', imageUpload, validateBody(updateToolSchema), toolController.update);
+toolRouter.delete('/:id', toolController.delete);

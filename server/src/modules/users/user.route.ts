@@ -1,8 +1,10 @@
 import { Router } from 'express';
-import { userController } from '@modules/users';
-import { authenticatedUser } from '@common/middlewares/auth.middleware';
+import { createUserLimiter } from '@common/middlewares/rateLimit.middleware';
+import { validateBody } from '@common/middlewares/validate.middleware';
+import { userController } from './user.controller';
+import { updateUserSchema } from './user.dto';
 
 export const userRouter = Router();
 
-userRouter.get('/me', authenticatedUser, userController.getUserInfo);
-userRouter.patch('/:id', authenticatedUser, userController.updateUserInfo);
+userRouter.get('/me', userController.getMe);
+userRouter.patch('/me', createUserLimiter(), validateBody(updateUserSchema), userController.updateMe);

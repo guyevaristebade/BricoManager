@@ -1,29 +1,14 @@
-import { authenticatedUser } from '@common/middlewares/auth.middleware';
-import { zodValidator } from '@common/middlewares/zodValidator.middleware';
 import { Router } from 'express';
-import { createLocationSchema, locationController, updateLocationSchema } from '@modules/locations';
-import { upload } from '@common/utils/file';
+import { imageUpload } from '@common/middlewares/upload.middleware';
+import { validateBody } from '@common/middlewares/validate.middleware';
+import { locationController } from './location.controller';
+import { createLocationSchema, updateLocationSchema } from './location.dto';
 
 export const locationRouter = Router();
 
-locationRouter.post(
-    '/',
-    authenticatedUser,
-    zodValidator(createLocationSchema),
-    upload.single('image'),
-    locationController.create
-);
-
-locationRouter.get('/', authenticatedUser, locationController.findAll);
-
-locationRouter.get('/:id', authenticatedUser, locationController.findById);
-
-locationRouter.patch(
-    '/:id',
-    authenticatedUser,
-    zodValidator(updateLocationSchema),
-    upload.single('image'),
-    locationController.update
-);
-
-locationRouter.delete('/:id', authenticatedUser, locationController.delete);
+// L'envoi est lu avant la validation : sans cela, req.body est vide pour un formulaire avec photo.
+locationRouter.get('/', locationController.findAll);
+locationRouter.get('/:id', locationController.findById);
+locationRouter.post('/', imageUpload, validateBody(createLocationSchema), locationController.create);
+locationRouter.patch('/:id', imageUpload, validateBody(updateLocationSchema), locationController.update);
+locationRouter.delete('/:id', locationController.delete);

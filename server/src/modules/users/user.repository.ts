@@ -1,38 +1,9 @@
-import { updateUserInput } from '@modules/users';
-import prisma from '@config/db';
-import { User } from '@prisma/client';
+import { prisma } from '@config/db';
+
+const publicFields = { id: true, email: true, name: true, role: true, createdAt: true } as const;
 
 export const userRepository = {
-    getUser: async (userId: string): Promise<User | null> => {
-        return await prisma.user.findUnique({
-            where: { id: userId },
-        });
-    },
-
-    findByEmail: async (email: string): Promise<User | null> => {
-        return await prisma.user.findUnique({
-            where: { email },
-        });
-    },
-
-    updateLoginAt: async (userId: string) => {
-        await prisma.user.update({
-            where: { id: userId },
-            data: { loginAt: new Date() },
-        });
-    },
-
-    updateUserInfo: async (userId: string, data: updateUserInput) => {
-        return await prisma.user.update({
-            where: { id: userId },
-            data,
-        });
-    },
-
-    getUserRole: async (userId: string) => {
-        const user = await prisma.user.findUnique({
-            where: { id: userId },
-        });
-        return user?.role;
-    },
+    findPublic: (id: string) => prisma.user.findUnique({ where: { id }, select: publicFields }),
+    update: (id: string, data: { name?: string; email?: string }) =>
+        prisma.user.update({ where: { id }, data, select: publicFields }),
 };

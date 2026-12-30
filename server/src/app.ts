@@ -1,45 +1,56 @@
-import express, { Express } from 'express';
-import dotenv from 'dotenv';
-import cors from 'cors';
-import bodyParser from 'body-parser';
 import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { env } from '@config/env';
+import { prisma } from '@config/db';
+import { UPLOAD_DIR } from '@common/services/image.service';
+import { authenticated } from '@common/middlewares/auth.middleware';
 import { errorHandler } from '@common/middlewares/error.middleware';
-import { authRouter } from '@modules/auth';
-import { limiter } from '@common/utils/limiter';
-import { userRouter } from '@modules/users';
-import { toolRouter } from '@modules/tools';
-import { categoryRouter } from '@modules/categories';
-import { locationRouter } from '@modules/locations';
-import { projectRouter } from '@modules/projects';
+import { createGlobalLimiter } from '@common/middlewares/rateLimit.middleware';
+import { sendError, sendSuccess } from '@common/utils/apiResponse';
+import { createAuthRouter } from '@modules/auth/auth.route';
+import { categoryRouter } from '@modules/categories/category.route';
+import { borrowerRouter, loanRouter } from '@modules/loans/loan.route';
+import { locationRouter } from '@modules/locations/location.route';
+import { projectRouter } from '@modules/projects/project.route';
+import { toolRouter } from '@modules/tools/tool.route';
+import { userRouter } from '@modules/users/user.route';
 
-dotenv.config();
+export const createApp = () => {
+    const app = express();
+    app.set('trust proxy', env.TRUST_PROXY);
 
-const app: Express = express();
+    app.use(helmet());
+    app.use(cors({ origin: env.CORS_ORIGIN, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'], credentials: true }));
 
-app.use(express.json());
-app.use(
-    cors({
-        origin: process.env.CORS_ORIGIN?.split(','),
-        methods: ['GET', 'POST', 'DELETE', 'PUT', 'PATCH'],
-        credentials: true,
-    })
-);
-app.use(bodyParser.json());
-app.use(cookieParser());
+    const api = express.Router();
+    api.use('/uploads', express.static(UPLOAD_DIR, { index: false, immutable: true, maxAge: '30d' }));
+    api.get('/health', async (_req, res) => {
+        await prisma.$queryRaw`SELECT 1`;
+        sendSuccess(res, 200, 'OK');
+    });
 
-app.use(limiter);
+    api.use(createGlobalLimiter());
+    api.use((_req, res, next) => {
+        res.set('Cache-Control', 'no-store');
+        next();
+    });
+    api.use(express.json({ limit: '100kb' }));
+    api.use('/auth', cookieParser(), createAuthRouter());
 
-app.get('/api/v1/test', (req, res) => {
-    res.json({ message: 'Server is working!' });
-});
+    // Tout ce qui suit demande d'être connecté.
+    api.use(authenticated);
+    api.use('/users', userRouter);
+    api.use('/tools', toolRouter);
+    api.use('/categories', categoryRouter);
+    api.use('/locations', locationRouter);
+    api.use('/projects', projectRouter);
+    api.use('/borrowers', borrowerRouter);
+    api.use('/loans', loanRouter);
 
-app.use('/api/v1/auth', authRouter);
-app.use('/api/v1/users', userRouter);
-app.use('/api/v1/tools', toolRouter);
-app.use('/api/v1/categories', categoryRouter);
-app.use('/api/v1/locations', locationRouter);
-app.use('/api/v1/projects', projectRouter);
-
-app.use(errorHandler);
-
-export default app;
+    app.use('/api/v1', api);
+    app.use((_req, res) => void sendError(res, 404, 'Cette adresse n’existe pas'));
+    app.use(errorHandler);
+    return app;
+};

@@ -1,25 +1,13 @@
 import { Router } from 'express';
-import { categoryController, categorySchema } from '@modules/categories';
-import { authenticatedUser } from '@common/middlewares/auth.middleware';
-import { checkRole } from '@common/middlewares/checkRole.middleware';
-import { zodValidator } from '@common/middlewares/zodValidator.middleware';
+import { adminOnly } from '@common/middlewares/auth.middleware';
+import { validateBody } from '@common/middlewares/validate.middleware';
+import { categoryController } from './category.controller';
+import { categorySchema } from './category.dto';
 
 export const categoryRouter = Router();
 
-categoryRouter.get('/', authenticatedUser, categoryController.findAll);
-categoryRouter.get('/:id', authenticatedUser, categoryController.findById);
-categoryRouter.post(
-    '/',
-    authenticatedUser,
-    checkRole('ADMIN'),
-    zodValidator(categorySchema),
-    categoryController.create
-);
-categoryRouter.put(
-    '/:id',
-    authenticatedUser,
-    checkRole('ADMIN'),
-    zodValidator(categorySchema),
-    categoryController.update
-);
-categoryRouter.delete('/:id', authenticatedUser, checkRole('ADMIN'), categoryController.delete);
+categoryRouter.get('/', categoryController.findAll);
+categoryRouter.get('/:id', categoryController.findById);
+categoryRouter.post('/', adminOnly, validateBody(categorySchema), categoryController.create);
+categoryRouter.put('/:id', adminOnly, validateBody(categorySchema), categoryController.update);
+categoryRouter.delete('/:id', adminOnly, categoryController.delete);

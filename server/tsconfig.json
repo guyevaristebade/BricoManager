@@ -1,23 +1,22 @@
 {
     "compilerOptions": {
         "module": "commonjs",
-        "target": "ES2020",
-        "outDir": "dist",
-        "rootDir": "./src",
+        "moduleResolution": "node10",
+        "target": "ES2022",
         "strict": true,
+        "noUncheckedIndexedAccess": true,
         "esModuleInterop": true,
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
         "resolveJsonModule": true,
         "sourceMap": true,
-        "ignoreDeprecations": "6.0",
-        "moduleResolution": "node",
-        "baseUrl": "./src",
-        "typeRoots": ["./src/common/types", "./node_modules/@types"], // permet de faire connaitre une variable qu'on rajoute à express
+        "baseUrl": ".",
         "paths": {
-            "@*": ["*"]
-        }
+            "@config/*": ["src/config/*"],
+            "@common/*": ["src/common/*"],
+            "@modules/*": ["src/modules/*"]
+        },
+        "noEmit": true
     },
-    "include": ["src/**/*", "tests"],
-    "exclude": ["node_modules", "tests"]
+    "include": ["src", "tests", "prisma/seed.ts"]
 }
