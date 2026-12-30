@@ -9,6 +9,13 @@ const base = {
 };
 const body = (message: string) => ({ success: false, status: 429, message });
 
+export const createImageLimiter = () =>
+    rateLimit({
+        ...base,
+        limit: env.RATE_LIMIT * 5,
+        message: body('Trop de requêtes. Réessaie dans quelques minutes.'),
+    });
+
 export const createGlobalLimiter = () =>
     rateLimit({ ...base, limit: env.RATE_LIMIT, message: body('Trop de requêtes. Réessaie dans quelques minutes.') });
 

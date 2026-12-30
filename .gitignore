@@ -4,7 +4,11 @@ node_modules/
 .env.local
 dist/
 .next/
-uploads/
+# Notes et comptes personnels
+TODO.md
+pense-bête.md
+Refactor.md
+compte.json
 coverage/
 test-results/
 playwright-report/

@@ -1,10 +1,12 @@
 import { z } from 'zod';
-import { idField, idList, optionalDate, optionalText, requiredText } from '@common/utils/fields';
+import { email, idField, idList, optionalDate, optionalText, requiredText } from '@common/utils/fields';
 
 export const createBorrowerSchema = z.object({
-    BorrowerName: requiredText('Nom', 60),
-    BorrowerTel: optionalText(30),
-    BorrowerAdress: optionalText(200),
+    firstName: requiredText('Prénom', 50),
+    lastName: optionalText(50),
+    phone: optionalText(30),
+    email: z.preprocess((value) => (value === '' ? null : value), email.nullish()),
+    address: optionalText(200),
 });
 export const updateBorrowerSchema = createBorrowerSchema.partial();
 

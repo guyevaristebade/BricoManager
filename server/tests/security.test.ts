@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@config/db';
 import { envSchema } from '@config/env';
 import {
@@ -131,7 +131,8 @@ describe('cloisonnement entre utilisateurs', () => {
             .post('/loans')
             .send({ borrowerId: theirContact.id, toolIds: [mine.id] })
             .expect(404);
-        await intruder.patch(`/borrowers/${theirContact.id}`).send({ BorrowerName: 'X' }).expect(404);
+        await intruder.get(`/borrowers/${theirContact.id}`).expect(404);
+        await intruder.patch(`/borrowers/${theirContact.id}`).send({ firstName: 'X' }).expect(404);
         await intruder.delete(`/borrowers/${theirContact.id}`).expect(404);
 
         const loan = await owner
@@ -183,6 +184,17 @@ describe('photos', () => {
 });
 
 describe('réponses de l’API', () => {
+    it('cache le détail d’une panne et donne un identifiant', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const spy = vi.spyOn(prisma, '$queryRaw').mockRejectedValueOnce(new Error('mot de passe postgres: secret'));
+        const res = await request(app).get('/api/v1/health').expect(500);
+        expect(JSON.stringify(res.body)).not.toContain('secret');
+        const id = res.body.message.match(/\((\w{8})\)/)[1];
+        expect(log.mock.calls[0]![0]).toContain(id);
+        spy.mockRestore();
+        log.mockRestore();
+    });
+
     it('envoie les en-têtes de sécurité', async () => {
         const res = await request(app).get('/api/v1/health').expect(200);
         expect(res.headers['x-powered-by']).toBeUndefined();
@@ -221,11 +233,10 @@ describe('réponses de l’API', () => {
 
 describe('configuration', () => {
     const valid = { DATABASE_URL: 'postgresql://x', ACCESS_TOKEN_SECRET: 'x'.repeat(32) };
-    it('refuse un secret court ou absent et un Cloudinary incomplet', () => {
+    it('refuse un secret court ou absent', () => {
         expect(envSchema.safeParse(valid).success).toBe(true);
         expect(envSchema.safeParse({ ...valid, ACCESS_TOKEN_SECRET: 'court' }).success).toBe(false);
         expect(envSchema.safeParse({ DATABASE_URL: 'x' }).success).toBe(false);
-        expect(envSchema.safeParse({ ...valid, CLOUDINARY_API_KEY: 'x' }).success).toBe(false);
     });
 
     it('aucun fichier .env n’est suivi par Git', () => {

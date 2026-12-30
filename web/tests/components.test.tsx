@@ -72,9 +72,14 @@ describe('affichage', () => {
     });
 
     it('montre l’ombre et la personne pour un outil prêté', () => {
-        const currentLoan = { id: 'p', loanDate: '2026-01-01', dueDate: null, borrowerName: 'Karim' };
+        const currentLoan = {
+            id: 'p',
+            loanDate: '2026-01-01',
+            dueDate: null,
+            borrower: { firstName: 'Karim', lastName: null },
+        };
         const { container } = render(
-            <ToolTile tool={{ ...tool, toolStatus: 'LOANED', currentLoan }} onOpen={() => {}} />
+            <ToolTile tool={{ ...tool, toolStatus: 'BORROWED', currentLoan }} onOpen={() => {}} />
         );
         expect(screen.getByText('Chez Karim')).toBeTruthy();
         expect(container.querySelector('.art-shadow')).not.toBeNull();

@@ -1,6 +1,5 @@
 import bcrypt from 'bcryptjs';
 import { badRequest, conflict, unauthorized } from '@common/errors/httpException';
-import { imageService } from '@common/services/image.service';
 import { createRefreshToken, hashRefreshToken, signAccessToken } from '@common/utils/tokens';
 import { ChangePasswordInput, LoginInput, RegisterInput } from './auth.dto';
 import { authRepository } from './auth.repository';
@@ -77,9 +76,7 @@ export const authService = {
 
     deleteAccount: async (userId: string, password: string) => {
         await requirePassword(userId, password);
-        const images = await authRepository.listImages(userId);
         await authRepository.deleteUser(userId);
-        await Promise.all(images.map(imageService.remove));
     },
 
     requirePassword,

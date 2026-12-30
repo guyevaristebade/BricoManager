@@ -1,4 +1,4 @@
-import { dueLabel, toolStatusLabel } from '@/lib/format';
+import { dueLabel, fullName, thumbnail, toolStatusLabel } from '@/lib/format';
 import type { Tool } from '@/lib/types';
 import { ToolArt, type ToolName } from './ToolArt';
 
@@ -19,20 +19,20 @@ const shapeFor = (tool: Tool) =>
     ([/./, 'hammer', '-80 -10 340 350'] as const);
 
 export function ToolTile({ tool, onOpen }: { tool: Tool; onOpen: () => void }) {
-    const away = tool.toolStatus === 'LOANED' || tool.toolStatus === 'LOST';
+    const away = tool.toolStatus === 'BORROWED' || tool.toolStatus === 'LOST';
     const [, shape, viewBox] = shapeFor(tool);
     return (
         <li className={`tool-tile status-${tool.toolStatus.toLowerCase()}`}>
             <button onClick={onOpen}>
                 <span className="tool-picture">
                     {tool.toolImageUrl ? (
-                        <img src={tool.toolImageUrl} alt="" loading="lazy" />
+                        <img src={thumbnail(tool.toolImageUrl)} alt="" loading="lazy" />
                     ) : (
                         <svg viewBox={viewBox} aria-hidden>
                             <ToolArt name={shape} shadow={away} />
                         </svg>
                     )}
-                    {tool.currentLoan && <span className="tile-tag">Chez {tool.currentLoan.borrowerName}</span>}
+                    {tool.currentLoan && <span className="tile-tag">Chez {fullName(tool.currentLoan.borrower)}</span>}
                 </span>
                 <strong>{tool.toolName}</strong>
                 <span className="tool-meta">

@@ -5,6 +5,7 @@ import { createBorrowerSchema, createLoanSchema, returnLoanSchema, updateBorrowe
 
 export const borrowerRouter = Router();
 borrowerRouter.get('/', borrowerController.findAll);
+borrowerRouter.get('/:id', borrowerController.findById);
 borrowerRouter.post('/', validateBody(createBorrowerSchema), borrowerController.create);
 borrowerRouter.patch('/:id', validateBody(updateBorrowerSchema), borrowerController.update);
 borrowerRouter.delete('/:id', borrowerController.delete);

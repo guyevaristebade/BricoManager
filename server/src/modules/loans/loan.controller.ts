@@ -8,6 +8,9 @@ export const borrowerController = {
     findAll: async (req: Request, res: Response) => {
         sendSuccess(res, 200, 'Personnes', await borrowerService.findAll(req.user!.id));
     },
+    findById: async (req: WithId, res: Response) => {
+        sendSuccess(res, 200, 'Personne', await borrowerService.findById(req.params.id, req.user!.id));
+    },
     create: async (req: Request, res: Response) => {
         sendSuccess(res, 201, 'Personne ajoutée', await borrowerService.create(req.user!.id, req.body));
     },

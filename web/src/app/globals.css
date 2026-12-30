@@ -773,14 +773,15 @@ main.empty {
     color: var(--steel);
 }
 /* Un outil absent laisse son ombre : la photo passe en orange. */
-.status-loaned img,
+.status-borrowed img,
 .status-lost img {
     filter: grayscale(1) contrast(1.2);
     mix-blend-mode: multiply;
     opacity: 0.55;
 }
 .status-lost .tool-meta,
-.status-broken .tool-meta {
+.status-damaged .tool-meta,
+.status-maintenance .tool-meta {
     color: var(--danger);
     font-weight: 600;
 }

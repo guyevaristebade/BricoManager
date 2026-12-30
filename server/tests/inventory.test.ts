@@ -1,17 +1,16 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import sharp from 'sharp';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@config/db';
-import { UPLOAD_DIR } from '@common/services/image.service';
-import { app, createCategory, createLocation, createTool, createUser, photo, TestUser } from './helpers';
+import { MAX_IMAGES } from '@common/services/image.service';
+import { app, PASSWORD, createCategory, createLocation, createTool, createUser, photo, TestUser } from './helpers';
 
 let user: TestUser;
 beforeEach(async () => {
     user = await createUser();
 });
-const fileOf = (url: string) => path.join(UPLOAD_DIR, path.basename(url));
+// Vrai si la photo est encore servie par l'API
+const exists = async (url: string) => (await request(app).get(url)).status === 200;
 
 describe('outils', () => {
     it('ajoute un outil depuis un formulaire avec photo', async () => {
@@ -54,7 +53,7 @@ describe('outils', () => {
         ['nom vide', { toolName: '  ' }],
         ['prix négatif', { toolPrice: '-3' }],
         ['prix illisible', { toolPrice: 'cher' }],
-        ['statut « prêté » forcé', { toolStatus: 'LOANED' }],
+        ['statut « prêté » forcé', { toolStatus: 'BORROWED' }],
         ['description trop longue', { toolDescription: 'x'.repeat(501) }],
     ])('refuse : %s', async (_label, change) => {
         const tool = await createTool(user.id);
@@ -63,8 +62,8 @@ describe('outils', () => {
 
     it('modifie seulement les champs envoyés', async () => {
         const tool = await createTool(user.id, 'Scie');
-        const res = await user.patch(`/tools/${tool.id}`).send({ toolStatus: 'BROKEN' }).expect(200);
-        expect(res.body.data).toMatchObject({ toolName: 'Scie', toolPrice: 10, toolStatus: 'BROKEN' });
+        const res = await user.patch(`/tools/${tool.id}`).send({ toolStatus: 'DAMAGED' }).expect(200);
+        expect(res.body.data).toMatchObject({ toolName: 'Scie', toolPrice: 10, toolStatus: 'DAMAGED' });
     });
 
     it('supprime vraiment l’outil et sa photo', async () => {
@@ -73,11 +72,11 @@ describe('outils', () => {
             .patch(`/tools/${tool.id}`)
             .attach('image', await photo(), 'a.jpg')
             .expect(200);
-        const file = fileOf(res.body.data.toolImageUrl);
-        expect(fs.existsSync(file)).toBe(true);
+        const file = res.body.data.toolImageUrl;
+        expect(await exists(file)).toBe(true);
         await user.delete(`/tools/${tool.id}`).expect(200);
         expect(await prisma.tool.count()).toBe(0);
-        expect(fs.existsSync(file)).toBe(false);
+        expect(await exists(file)).toBe(false);
         await user.get(`/tools/${tool.id}`).expect(404);
     });
 
@@ -96,6 +95,53 @@ describe('outils', () => {
     });
 });
 
+describe('photos', () => {
+    const add = async (name: string) =>
+        (
+            await user
+                .post('/locations')
+                .field('locationName', name)
+                .attach('image', await photo(), 'a.jpg')
+        ).body;
+
+    it('sert une petite version pour les listes, gardée par le navigateur', async () => {
+        const url = (await add('Garage')).data.locationImgUrl;
+        const [large, small] = [await request(app).get(url), await request(app).get(`${url}?size=small`)];
+        expect((await sharp(large.body).metadata()).width).toBe(1200);
+        expect((await sharp(small.body).metadata()).width).toBe(480);
+        expect(small.headers).toMatchObject({
+            'content-type': 'image/webp',
+            'cache-control': 'private, max-age=31536000, immutable',
+            'x-content-type-options': 'nosniff',
+        });
+        await request(app).get(url).set('If-None-Match', large.headers.etag!).expect(304);
+        await request(app).get('/api/v1/images/inconnue').expect(404);
+    });
+
+    it('ne renvoie jamais le contenu des photos dans les listes', async () => {
+        await add('Garage');
+        const list = await user.get('/locations').expect(200);
+        expect(Object.keys(list.body.data[0]).sort()).toEqual(
+            ['_count', 'id', 'locationImgUrl', 'locationName', 'locationPublicId', 'userId'].sort()
+        );
+    });
+
+    it('limite le nombre de photos par compte', async () => {
+        const empty = new Uint8Array();
+        await prisma.image.createMany({
+            data: Array.from({ length: MAX_IMAGES }, () => ({ userId: user.id, data: empty, thumbnail: empty })),
+        });
+        expect((await add('Garage')).status).toBe(409);
+        expect(await prisma.location.count()).toBe(0);
+    });
+
+    it('efface les photos avec le compte', async () => {
+        await add('Garage');
+        await user.delete('/auth/account').send({ password: PASSWORD }).expect(200);
+        expect(await prisma.image.count()).toBe(0);
+    });
+});
+
 describe('emplacements', () => {
     it('ajoute un emplacement avec photo, puis remplace la photo', async () => {
         const created = await user
@@ -103,26 +149,24 @@ describe('emplacements', () => {
             .field('locationName', 'Atelier')
             .attach('image', await photo(), 'a.jpg')
             .expect(201);
-        const before = fileOf(created.body.data.locationImgUrl);
+        const before = created.body.data.locationImgUrl;
         const updated = await user
             .patch(`/locations/${created.body.data.id}`)
             .attach('image', await photo(), 'a.jpg')
             .expect(200);
-        expect(fs.existsSync(before)).toBe(false);
-        expect(fs.existsSync(fileOf(updated.body.data.locationImgUrl))).toBe(true);
+        expect(await exists(before)).toBe(false);
+        expect(await exists(updated.body.data.locationImgUrl)).toBe(true);
         expect(updated.body.data.locationName).toBe('Atelier');
     });
 
     it('ne laisse pas de photo orpheline si le nom est déjà pris', async () => {
         await user.post('/locations').send({ locationName: 'Atelier' }).expect(201);
-        const count = () => (fs.existsSync(UPLOAD_DIR) ? fs.readdirSync(UPLOAD_DIR).length : 0);
-        const before = count();
         await user
             .post('/locations')
             .field('locationName', 'Atelier')
             .attach('image', await photo(), 'a.jpg')
             .expect(409);
-        expect(count()).toBe(before);
+        expect(await prisma.image.count()).toBe(0);
     });
 
     it('garde un emplacement tant qu’il contient des outils', async () => {
@@ -159,11 +203,11 @@ describe('projets', () => {
             .patch(`/projects/${project.id}`)
             .attach('image', await photo(), 'a.jpg')
             .expect(200);
-        const file = fileOf(withPhoto.body.data.projectImgUrl);
+        const file = withPhoto.body.data.projectImgUrl;
         await user.patch(`/projects/${project.id}`).send({ projectName: 'Terrasse bois' }).expect(200);
-        expect(fs.existsSync(file)).toBe(true);
+        expect(await exists(file)).toBe(true);
         await user.delete(`/projects/${project.id}`).expect(200);
-        expect(fs.existsSync(file)).toBe(false);
+        expect(await exists(file)).toBe(false);
     });
 
     it('passe à 100 % quand il est terminé', async () => {

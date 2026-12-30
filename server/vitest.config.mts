@@ -1,5 +1,3 @@
-import os from 'node:os';
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
@@ -17,13 +15,9 @@ export default defineConfig({
             NODE_ENV: 'test',
             DATABASE_URL: databaseUrl,
             ACCESS_TOKEN_SECRET: 'secret-de-test-de-plus-de-32-caracteres',
-            UPLOAD_DIR: path.join(os.tmpdir(), 'bricomanager-test-uploads'),
             TRUST_PROXY: '1',
             RATE_LIMIT: '100000',
             AUTH_RATE_LIMIT: '5',
-            CLOUDINARY_CLOUD_NAME: '',
-            CLOUDINARY_API_KEY: '',
-            CLOUDINARY_API_SECRET: '',
         },
         coverage: {
             include: ['src/**/*.ts'],

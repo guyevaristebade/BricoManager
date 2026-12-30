@@ -4,13 +4,13 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from '@config/env';
 import { prisma } from '@config/db';
-import { UPLOAD_DIR } from '@common/services/image.service';
 import { authenticated } from '@common/middlewares/auth.middleware';
 import { errorHandler } from '@common/middlewares/error.middleware';
-import { createGlobalLimiter } from '@common/middlewares/rateLimit.middleware';
+import { createGlobalLimiter, createImageLimiter } from '@common/middlewares/rateLimit.middleware';
 import { sendError, sendSuccess } from '@common/utils/apiResponse';
 import { createAuthRouter } from '@modules/auth/auth.route';
 import { categoryRouter } from '@modules/categories/category.route';
+import { imageRouter } from '@modules/images/image.route';
 import { borrowerRouter, loanRouter } from '@modules/loans/loan.route';
 import { locationRouter } from '@modules/locations/location.route';
 import { projectRouter } from '@modules/projects/project.route';
@@ -25,11 +25,13 @@ export const createApp = () => {
     app.use(cors({ origin: env.CORS_ORIGIN, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'], credentials: true }));
 
     const api = express.Router();
-    api.use('/uploads', express.static(UPLOAD_DIR, { index: false, immutable: true, maxAge: '30d' }));
     api.get('/health', async (_req, res) => {
         await prisma.$queryRaw`SELECT 1`;
         sendSuccess(res, 200, 'OK');
     });
+
+    // Compteur à part : une page pleine de photos ne doit pas bloquer le reste.
+    api.use('/images', createImageLimiter(), imageRouter);
 
     api.use(createGlobalLimiter());
     api.use((_req, res, next) => {

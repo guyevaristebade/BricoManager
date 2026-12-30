@@ -42,4 +42,6 @@ jobs:
             - name: Parcours complets
               run: |
                   cd server && npx prisma migrate deploy && npm run db:seed
+                  # Le schéma Prisma et les migrations doivent décrire la même base
+                  npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
                   cd ../web && npx playwright install --with-deps chromium && npm run test:e2e

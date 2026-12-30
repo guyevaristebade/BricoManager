@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeLoans, daysLate, dueLabel, formatDate, formatPrice, plural } from '@/lib/format';
+import { activeLoans, daysLate, dueLabel, formatDate, formatPrice, fullName, plural, thumbnail } from '@/lib/format';
 import type { Loan } from '@/lib/types';
 
 const now = new Date(2026, 11, 30, 23, 30);
@@ -42,10 +42,18 @@ describe('dates et montants', () => {
         const loans = [
             loan('sans', null),
             loan('loin', '2027-02-01'),
-            loan('fini', null, 'RETURNED'),
+            loan('fini', null, 'COMPLETED'),
             loan('retard', '2026-01-01'),
         ];
         expect(activeLoans(loans).map(({ id }) => id)).toEqual(['retard', 'loin', 'sans']);
         expect(activeLoans(null)).toEqual([]);
+        expect(activeLoans([loan('partiel', null, 'PARTIALLY_RETURNED')])).toHaveLength(1);
+    });
+
+    it('écrit le nom complet et demande la petite photo seulement si elle existe', () => {
+        expect(fullName({ firstName: 'Karim', lastName: 'Diallo' })).toBe('Karim Diallo');
+        expect(fullName({ firstName: 'Maman', lastName: null })).toBe('Maman');
+        expect(thumbnail('/api/v1/images/1')).toBe('/api/v1/images/1?size=small');
+        expect(thumbnail('https://res.cloudinary.com/a.webp')).toBe('https://res.cloudinary.com/a.webp');
     });
 });

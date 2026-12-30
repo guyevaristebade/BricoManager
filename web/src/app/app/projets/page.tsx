@@ -7,7 +7,7 @@ import { Empty, Loaded, Page } from '@/components/Page';
 import { Tape } from '@/components/Tape';
 import { useToast } from '@/components/Toast';
 import { api } from '@/lib/api';
-import { formatDate, formatPrice, plural, projectStatusLabel, toolStatusLabel } from '@/lib/format';
+import { formatDate, formatPrice, plural, projectStatusLabel, thumbnail, toolStatusLabel } from '@/lib/format';
 import type { Project, Tool } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
@@ -41,7 +41,7 @@ export default function ProjectsPage() {
                             const missing = project.tools.filter((tool) => tool.toolStatus !== 'AVAILABLE');
                             return (
                                 <li key={project.id}>
-                                    {project.projectImgUrl && <img src={project.projectImgUrl} alt="" />}
+                                    {project.projectImgUrl && <img src={thumbnail(project.projectImgUrl)} alt="" />}
                                     <div className="project-main">
                                         <h2>{project.projectName}</h2>
                                         <p className="muted">

@@ -1,20 +1,27 @@
-import { Prisma } from '@prisma/client';
+import { LoanStatus, Prisma } from '@prisma/client';
 import { prisma } from '@config/db';
 import { CreateBorrowerInput, CreateLoanInput, ReturnLoanInput, UpdateBorrowerInput } from './loan.dto';
 
+// Un prêt reste ouvert tant qu'il manque un outil.
+const ACTIVE: LoanStatus[] = ['IN_PROGRESS', 'PARTIALLY_RETURNED'];
+
 const details = {
-    Borrower: { select: { id: true, BorrowerName: true, BorrowerTel: true } },
-    items: {
+    borrower: { select: { id: true, firstName: true, lastName: true, phone: true } },
+    loanItems: {
         include: { tool: { select: { id: true, toolName: true, toolImageUrl: true } } },
         orderBy: { tool: { toolName: 'asc' } },
     },
 } satisfies Prisma.LoanInclude;
 
-const activeLoans = { _count: { select: { Loan: { where: { loanStatus: 'IN_PROGRESS' } } } } } as const;
+const activeLoans = { _count: { select: { loans: { where: { loanStatus: { in: ACTIVE } } } } } } as const;
 
 export const borrowerRepository = {
     findAll: (userId: string) =>
-        prisma.borrower.findMany({ where: { userId }, include: activeLoans, orderBy: { BorrowerName: 'asc' } }),
+        prisma.borrower.findMany({
+            where: { userId },
+            include: activeLoans,
+            orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+        }),
     findById: (id: string, userId: string) =>
         prisma.borrower.findUnique({ where: { id, userId }, include: activeLoans }),
     create: (userId: string, data: CreateBorrowerInput) => prisma.borrower.create({ data: { ...data, userId } }),
@@ -25,9 +32,8 @@ export const borrowerRepository = {
 
 export const loanRepository = {
     findAll: (userId: string) =>
-        prisma.loan.findMany({ where: { Borrower: { userId } }, include: details, orderBy: { loanDate: 'desc' } }),
-    findById: (id: string, userId: string) =>
-        prisma.loan.findFirst({ where: { id, Borrower: { userId } }, include: details }),
+        prisma.loan.findMany({ where: { userId }, include: details, orderBy: { loanDate: 'desc' } }),
+    findById: (id: string, userId: string) => prisma.loan.findUnique({ where: { id, userId }, include: details }),
 
     // Retourne null si un des outils n'est plus disponible ; rien n'est alors enregistré.
     create: async (userId: string, { borrowerId, toolIds, dueDate }: CreateLoanInput) => {
@@ -36,11 +42,11 @@ export const loanRepository = {
             return await prisma.$transaction(async (tx) => {
                 const { count } = await tx.tool.updateMany({
                     where: { id: { in: toolIds }, userId, toolStatus: 'AVAILABLE' },
-                    data: { toolStatus: 'LOANED', nbLoaning: { increment: 1 } },
+                    data: { toolStatus: 'BORROWED', nbLoaning: { increment: 1 } },
                 });
                 if (count !== toolIds.length) throw new Unavailable();
                 return tx.loan.create({
-                    data: { borrowerId, dueDate, items: { create: toolIds.map((toolId) => ({ toolId })) } },
+                    data: { userId, borrowerId, dueDate, loanItems: { create: toolIds.map((toolId) => ({ toolId })) } },
                     include: details,
                 });
             });
@@ -56,8 +62,8 @@ export const loanRepository = {
             await tx.$queryRaw`SELECT "id" FROM "Loan" WHERE "id" = ${id} FOR UPDATE`;
             const now = new Date();
             for (const { toolId, status } of items) {
-                const { count } = await tx.loanCartItem.updateMany({
-                    where: { cartId: id, toolId, itemStatus: 'LOANED' },
+                const { count } = await tx.loanItem.updateMany({
+                    where: { loanId: id, toolId, itemStatus: 'BORROWED' },
                     data: { itemStatus: status, returnDate: now },
                 });
                 if (count === 1) {
@@ -67,10 +73,13 @@ export const loanRepository = {
                     });
                 }
             }
-            const remaining = await tx.loanCartItem.count({ where: { cartId: id, itemStatus: 'LOANED' } });
+            const remaining = await tx.loanItem.count({ where: { loanId: id, itemStatus: 'BORROWED' } });
             return tx.loan.update({
                 where: { id },
-                data: remaining === 0 ? { loanStatus: 'RETURNED', returnDate: now } : {},
+                data:
+                    remaining === 0
+                        ? { loanStatus: 'COMPLETED', returnDate: now }
+                        : { loanStatus: 'PARTIALLY_RETURNED' },
                 include: details,
             });
         }),

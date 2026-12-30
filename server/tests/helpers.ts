@@ -51,7 +51,7 @@ export const createTool = async (userId: string, toolName = `Outil ${++counter}`
     });
 };
 export const createBorrower = (userId: string) =>
-    prisma.borrower.create({ data: { userId, BorrowerName: `Karim ${++counter}` } });
+    prisma.borrower.create({ data: { userId, firstName: `Karim ${++counter}` } });
 
 export const photo = () =>
     sharp({ create: { width: 1600, height: 900, channels: 3, background: '#ff6a13' } })

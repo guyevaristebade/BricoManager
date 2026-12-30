@@ -8,7 +8,7 @@ import { Empty, Loaded, Page } from '@/components/Page';
 import { useToast } from '@/components/Toast';
 import { ToolTile } from '@/components/ToolTile';
 import { api } from '@/lib/api';
-import { dueLabel, formatPrice, plural, toolStatusLabel } from '@/lib/format';
+import { dueLabel, fullName, formatPrice, plural, toolStatusLabel } from '@/lib/format';
 import type { Category, Location, Tool, ToolStatus } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
@@ -152,7 +152,7 @@ const ToolDetails = ({ tool }: { tool: Tool }) => (
             <dt>État</dt>
             <dd>
                 {tool.currentLoan
-                    ? `Chez ${tool.currentLoan.borrowerName}. ${dueLabel(tool.currentLoan.dueDate)}.`
+                    ? `Chez ${fullName(tool.currentLoan.borrower)}. ${dueLabel(tool.currentLoan.dueDate)}.`
                     : toolStatusLabel[tool.toolStatus]}
             </dd>
             <dt>Lieu</dt>
@@ -237,9 +237,9 @@ function ToolForm({
                     inputMode="decimal"
                     defaultValue={tool ? String(tool.toolPrice).replace('.', ',') : '0'}
                 />
-                {tool?.toolStatus !== 'LOANED' && (
+                {tool?.toolStatus !== 'BORROWED' && (
                     <Select name="toolStatus" label="État" defaultValue={tool?.toolStatus ?? 'AVAILABLE'}>
-                        {(['AVAILABLE', 'BROKEN', 'LOST'] as const).map((value) => (
+                        {(['AVAILABLE', 'RESERVED', 'DAMAGED', 'MAINTENANCE', 'LOST'] as const).map((value) => (
                             <option key={value} value={value}>
                                 {toolStatusLabel[value]}
                             </option>

@@ -1,4 +1,4 @@
-export type ToolStatus = 'AVAILABLE' | 'LOANED' | 'BROKEN' | 'LOST';
+export type ToolStatus = 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'DAMAGED' | 'MAINTENANCE' | 'LOST';
 export type ProjectStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED';
 
 export interface User {
@@ -29,7 +29,7 @@ export interface Tool {
     link: string | null;
     category: Category;
     location: { id: string; locationName: string };
-    currentLoan: { id: string; loanDate: string; dueDate: string | null; borrowerName: string } | null;
+    currentLoan: { id: string; loanDate: string; dueDate: string | null; borrower: PersonName } | null;
 }
 export interface Project {
     id: string;
@@ -43,24 +43,28 @@ export interface Project {
     projectBudget: number;
     tools: { id: string; toolName: string; toolStatus: ToolStatus }[];
 }
-export interface Borrower {
+export interface PersonName {
+    firstName: string;
+    lastName: string | null;
+}
+export interface Borrower extends PersonName {
     id: string;
-    BorrowerName: string;
-    BorrowerTel: string | null;
-    BorrowerAdress: string | null;
-    _count: { Loan: number };
+    phone: string | null;
+    email: string | null;
+    address: string | null;
+    _count: { loans: number };
 }
 export interface Loan {
     id: string;
-    loanStatus: 'IN_PROGRESS' | 'RETURNED' | 'CANCELLED';
+    loanStatus: 'IN_PROGRESS' | 'PARTIALLY_RETURNED' | 'COMPLETED' | 'CANCELLED';
     loanDate: string;
     dueDate: string | null;
     returnDate: string | null;
-    Borrower: { id: string; BorrowerName: string; BorrowerTel: string | null };
-    items: {
+    borrower: PersonName & { id: string; phone: string | null };
+    loanItems: {
         id: string;
         toolId: string;
-        itemStatus: 'LOANED' | 'RETURNED' | 'LOST';
+        itemStatus: 'BORROWED' | 'RETURNED' | 'LOST';
         tool: { id: string; toolName: string; toolImageUrl: string | null };
     }[];
 }

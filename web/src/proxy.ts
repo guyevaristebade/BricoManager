@@ -8,6 +8,7 @@ export function proxy(request: NextRequest) {
         `default-src 'self'`,
         `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
         `style-src 'self' 'unsafe-inline'`,
+        // Cloudinary : seulement pour les photos ajoutées avant leur stockage en base
         `img-src 'self' blob: data: https://res.cloudinary.com`,
         `font-src 'self'`,
         `connect-src 'self'${dev ? ' ws:' : ''}`,

@@ -4,7 +4,6 @@ import { CreateLocationInput, UpdateLocationInput } from './location.dto';
 import { locationRepository } from './location.repository';
 
 type File = Express.Multer.File | undefined;
-const FOLDER = 'locations';
 const imageFields = (image?: StoredImage) => image && { locationImgUrl: image.url, locationPublicId: image.publicId };
 
 const findOwned = async (id: string, userId: string) => {
@@ -24,13 +23,13 @@ export const locationService = {
     },
 
     create: (userId: string, data: CreateLocationInput, file: File) =>
-        imageService.swap(file, FOLDER, null, (image) =>
+        imageService.swap(userId, file, null, (image) =>
             locationRepository.create({ ...data, ...imageFields(image), userId })
         ),
 
     update: async (id: string, userId: string, data: UpdateLocationInput, file: File) => {
         const current = await findOwned(id, userId);
-        return imageService.swap(file, FOLDER, current.locationPublicId, (image) =>
+        return imageService.swap(userId, file, current.locationPublicId, (image) =>
             locationRepository.update(id, userId, { ...data, ...imageFields(image) })
         );
     },
@@ -39,6 +38,6 @@ export const locationService = {
         const location = await findOwned(id, userId);
         if (location._count.tools > 0) throw conflict('Déplace d’abord les outils rangés ici');
         await locationRepository.delete(id, userId);
-        await imageService.remove(location.locationPublicId);
+        await imageService.remove(userId, location.locationPublicId);
     },
 };

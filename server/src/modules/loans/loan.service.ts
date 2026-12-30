@@ -10,11 +10,12 @@ const findBorrower = async (id: string, userId: string) => {
 
 export const borrowerService = {
     findAll: borrowerRepository.findAll,
+    findById: findBorrower,
     create: (userId: string, data: CreateBorrowerInput) => borrowerRepository.create(userId, data),
     update: (id: string, userId: string, data: UpdateBorrowerInput) => borrowerRepository.update(id, userId, data),
     delete: async (id: string, userId: string) => {
         const borrower = await findBorrower(id, userId);
-        if (borrower._count.Loan > 0) throw conflict('Cette personne a encore des outils à rendre');
+        if (borrower._count.loans > 0) throw conflict('Cette personne a encore des outils à rendre');
         await borrowerRepository.delete(id, userId);
     },
 };
@@ -32,8 +33,9 @@ export const loanService = {
     return: async (id: string, userId: string, data: ReturnLoanInput) => {
         const loan = await loanRepository.findById(id, userId);
         if (!loan) throw notFound('Prêt introuvable');
-        if (loan.loanStatus !== 'IN_PROGRESS') throw conflict('Ce prêt est déjà terminé');
-        const known = new Set(loan.items.map((item) => item.toolId));
+        if (loan.loanStatus === 'COMPLETED' || loan.loanStatus === 'CANCELLED')
+            throw conflict('Ce prêt est déjà terminé');
+        const known = new Set(loan.loanItems.map((item) => item.toolId));
         if (data.items.some((item) => !known.has(item.toolId))) throw notFound('Cet outil ne fait pas partie du prêt');
         return loanRepository.returnItems(id, data);
     },

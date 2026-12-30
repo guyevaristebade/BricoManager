@@ -2,6 +2,7 @@ import { prisma } from '../src/config/db';
 
 // Relancer cette commande n'ajoute que les catégories manquantes.
 const categories = [
+    'Sets et boîtes à outils',
     'Outils électriques',
     'Perceuses et visseuses',
     'Scies électriques',

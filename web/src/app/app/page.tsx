@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Empty, Loaded, Page } from '@/components/Page';
 import { Tape } from '@/components/Tape';
-import { activeLoans, daysLate, dueLabel, plural } from '@/lib/format';
+import { activeLoans, daysLate, dueLabel, fullName, plural } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import type { Loan, Project, Tool } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
@@ -17,7 +17,7 @@ export default function HomePage() {
     const reload = () => Promise.all([tools.reload(), loans.reload(), projects.reload()]);
 
     const home = tools.data?.filter((tool) => tool.toolStatus === 'AVAILABLE').length ?? 0;
-    const toFix = tools.data?.filter((tool) => tool.toolStatus === 'BROKEN' || tool.toolStatus === 'LOST') ?? [];
+    const toFix = tools.data?.filter((tool) => ['DAMAGED', 'MAINTENANCE', 'LOST'].includes(tool.toolStatus)) ?? [];
     const active = projects.data?.filter((project) => project.projectStatus === 'IN_PROGRESS') ?? [];
     const out = activeLoans(loans.data);
 
@@ -53,10 +53,10 @@ export default function HomePage() {
                                     {out.map((loan) => (
                                         <li key={loan.id}>
                                             <Link href="/app/prets">
-                                                <strong>{loan.Borrower.BorrowerName}</strong>
+                                                <strong>{fullName(loan.borrower)}</strong>
                                                 <span>
-                                                    {loan.items
-                                                        .filter((item) => item.itemStatus === 'LOANED')
+                                                    {loan.loanItems
+                                                        .filter((item) => item.itemStatus === 'BORROWED')
                                                         .map((item) => item.tool.toolName)
                                                         .join(', ')}
                                                 </span>

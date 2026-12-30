@@ -16,8 +16,8 @@ describe('prêts', () => {
         const tool = await createTool(user.id);
         await lend([tool.id], { dueDate: '2027-01-15' }).expect(201);
         const res = await user.get(`/tools/${tool.id}`).expect(200);
-        expect(res.body.data).toMatchObject({ toolStatus: 'LOANED', nbLoaning: 1 });
-        expect(res.body.data.currentLoan.borrowerName).toMatch(/^Karim/);
+        expect(res.body.data).toMatchObject({ toolStatus: 'BORROWED', nbLoaning: 1 });
+        expect(res.body.data.currentLoan.borrower.firstName).toMatch(/^Karim/);
         expect(res.body.data.currentLoan.dueDate).toBe('2027-01-15T00:00:00.000Z');
     });
 
@@ -28,9 +28,10 @@ describe('prêts', () => {
             user.post(`/loans/${loan.id}/return`).send({ items: [{ toolId, status }] });
 
         const first = await giveBack(a.id, 'RETURNED').expect(200);
-        expect(first.body.data.loanStatus).toBe('IN_PROGRESS');
+        expect(first.body.data.loanStatus).toBe('PARTIALLY_RETURNED');
+        await user.delete(`/borrowers/${borrowerId}`).expect(409);
         const second = await giveBack(b.id, 'LOST').expect(200);
-        expect(second.body.data.loanStatus).toBe('RETURNED');
+        expect(second.body.data.loanStatus).toBe('COMPLETED');
         expect(second.body.data.returnDate).toBeTruthy();
         expect([await statusOf(a.id), await statusOf(b.id)]).toEqual(['AVAILABLE', 'LOST']);
         await giveBack(a.id, 'RETURNED').expect(409);
@@ -38,7 +39,7 @@ describe('prêts', () => {
 
     it('ne prête rien si un seul des outils manque', async () => {
         const [ok, broken] = [await createTool(user.id), await createTool(user.id)];
-        await user.patch(`/tools/${broken.id}`).send({ toolStatus: 'BROKEN' });
+        await user.patch(`/tools/${broken.id}`).send({ toolStatus: 'DAMAGED' });
         await lend([ok.id, broken.id]).expect(409);
         expect(await statusOf(ok.id)).toBe('AVAILABLE');
         expect(await prisma.loan.count()).toBe(0);
@@ -59,7 +60,7 @@ describe('prêts', () => {
                 user.post(`/loans/${loan.id}/return`).send({ items: [{ toolId: tool.id, status: 'RETURNED' }] })
             )
         );
-        expect((await prisma.loan.findFirstOrThrow()).loanStatus).toBe('RETURNED');
+        expect((await prisma.loan.findFirstOrThrow()).loanStatus).toBe('COMPLETED');
     });
 
     it('protège un outil prêté : ni suppression, ni changement de statut', async () => {
@@ -82,10 +83,14 @@ describe('prêts', () => {
 
 describe('personnes', () => {
     it('ajoute, modifie, liste et supprime', async () => {
-        const created = await user.post('/borrowers').send({ BorrowerName: 'Awa', BorrowerTel: '' }).expect(201);
-        expect(created.body.data.BorrowerTel).toBeNull();
-        await user.post('/borrowers').send({ BorrowerName: 'Awa' }).expect(409);
-        await user.patch(`/borrowers/${created.body.data.id}`).send({ BorrowerTel: '0600000000' }).expect(200);
+        const created = await user
+            .post('/borrowers')
+            .send({ firstName: 'Awa', phone: '', email: 'awa@test.fr' })
+            .expect(201);
+        expect(created.body.data.phone).toBeNull();
+        await user.post('/borrowers').send({ firstName: 'Awa', email: 'AWA@test.fr' }).expect(409);
+        await user.get(`/borrowers/${created.body.data.id}`).expect(200);
+        await user.patch(`/borrowers/${created.body.data.id}`).send({ phone: '0600000000' }).expect(200);
         expect((await user.get('/borrowers')).body.data).toHaveLength(2);
         await user.delete(`/borrowers/${created.body.data.id}`).expect(200);
     });

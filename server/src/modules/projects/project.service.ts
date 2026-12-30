@@ -4,7 +4,6 @@ import { CreateProjectInput, UpdateProjectInput } from './project.dto';
 import { projectRepository } from './project.repository';
 
 type File = Express.Multer.File | undefined;
-const FOLDER = 'projects';
 const imageFields = (image?: StoredImage) => image && { projectImgUrl: image.url, projectPublicId: image.publicId };
 
 const findById = async (id: string, userId: string) => {
@@ -27,7 +26,7 @@ export const projectService = {
 
     create: async (userId: string, data: CreateProjectInput, file: File) => {
         checkDates(data.projectStartDate, data.projectEndDate);
-        return imageService.swap(file, FOLDER, null, (image) =>
+        return imageService.swap(userId, file, null, (image) =>
             projectRepository.create({ ...syncProgress(data), ...imageFields(image), userId })
         );
     },
@@ -39,7 +38,7 @@ export const projectService = {
             data.projectEndDate === undefined ? current.projectEndDate : data.projectEndDate
         );
         const changes = syncProgress({ ...data, projectStatus: data.projectStatus ?? current.projectStatus });
-        return imageService.swap(file, FOLDER, current.projectPublicId, (image) =>
+        return imageService.swap(userId, file, current.projectPublicId, (image) =>
             projectRepository.update(id, userId, { ...changes, ...imageFields(image) })
         );
     },
@@ -56,6 +55,6 @@ export const projectService = {
     delete: async (id: string, userId: string) => {
         const project = await findById(id, userId);
         await projectRepository.delete(id, userId);
-        await imageService.remove(project.projectPublicId);
+        await imageService.remove(userId, project.projectPublicId);
     },
 };

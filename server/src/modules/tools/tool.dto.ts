@@ -1,8 +1,9 @@
+import { ToolStatus } from '@prisma/client';
 import { z } from 'zod';
 import { amount, idField, optionalUrl, requiredText } from '@common/utils/fields';
 
-// LOANED est absent : seul un prêt peut mettre un outil dans cet état.
-const status = z.enum(['AVAILABLE', 'BROKEN', 'LOST'], { error: 'Statut invalide' });
+// BORROWED est absent : seul un prêt peut mettre un outil dans cet état.
+const status = z.enum(['AVAILABLE', 'RESERVED', 'DAMAGED', 'MAINTENANCE', 'LOST'], { error: 'Statut invalide' });
 
 export const createToolSchema = z.object({
     toolName: requiredText('Nom', 80),
@@ -28,7 +29,7 @@ export const updateToolSchema = z.object({
 const filter = z.string().trim().min(1).max(80).optional().catch(undefined);
 export const toolQuerySchema = z.object({
     search: filter,
-    status: z.enum(['AVAILABLE', 'LOANED', 'BROKEN', 'LOST']).optional().catch(undefined),
+    status: z.enum(ToolStatus).optional().catch(undefined),
     categoryId: filter,
     locationId: filter,
 });

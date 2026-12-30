@@ -40,6 +40,10 @@ describe('inscription', () => {
         await post('/register', { ...account, email: 'GUY@Test.fr' }).expect(409);
     });
 
+    it('refuse une adresse jetable', async () => {
+        await post('/register', { ...account, email: 'x@yopmail.com' }).expect(400);
+    });
+
     it.each([
         ['trop court', 'Abc123'],
         ['sans majuscule', 'marteau2026'],

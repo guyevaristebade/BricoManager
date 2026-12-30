@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, ToolStatus } from '@prisma/client';
 import { prisma } from '@config/db';
 import { ToolQuery } from './tool.dto';
 
@@ -6,16 +6,16 @@ import { ToolQuery } from './tool.dto';
 const details = {
     category: true,
     location: { select: { id: true, locationName: true } },
-    LoanCartItem: {
-        where: { itemStatus: 'LOANED' },
+    loanItems: {
+        where: { itemStatus: 'BORROWED' },
         take: 1,
         select: {
-            cart: {
+            loan: {
                 select: {
                     id: true,
                     loanDate: true,
                     dueDate: true,
-                    Borrower: { select: { id: true, BorrowerName: true } },
+                    borrower: { select: { firstName: true, lastName: true } },
                 },
             },
         },
@@ -24,12 +24,12 @@ const details = {
 
 type ToolRow = Prisma.ToolGetPayload<{ include: typeof details }>;
 
-const flatten = ({ LoanCartItem, ...tool }: ToolRow) => {
-    const loan = LoanCartItem[0]?.cart;
+const flatten = ({ loanItems, ...tool }: ToolRow) => {
+    const loan = loanItems[0]?.loan;
     return {
         ...tool,
         currentLoan: loan
-            ? { id: loan.id, loanDate: loan.loanDate, dueDate: loan.dueDate, borrowerName: loan.Borrower.BorrowerName }
+            ? { id: loan.id, loanDate: loan.loanDate, dueDate: loan.dueDate, borrower: loan.borrower }
             : null,
     };
 };
@@ -67,15 +67,15 @@ export const toolRepository = {
         flatten(await prisma.tool.update({ where: { id, userId }, data, include: details })),
 
     // Conditions dans la requête : un prêt créé au même instant ne peut pas être écrasé.
-    updateStatus: async (id: string, userId: string, toolStatus: 'AVAILABLE' | 'BROKEN' | 'LOST') => {
+    updateStatus: async (id: string, userId: string, toolStatus: ToolStatus) => {
         const { count } = await prisma.tool.updateMany({
-            where: { id, userId, toolStatus: { not: 'LOANED' } },
+            where: { id, userId, toolStatus: { not: 'BORROWED' } },
             data: { toolStatus },
         });
         return count === 1;
     },
     deleteIfHome: async (id: string, userId: string) => {
-        const { count } = await prisma.tool.deleteMany({ where: { id, userId, toolStatus: { not: 'LOANED' } } });
+        const { count } = await prisma.tool.deleteMany({ where: { id, userId, toolStatus: { not: 'BORROWED' } } });
         return count === 1;
     },
 };

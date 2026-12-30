@@ -36,23 +36,6 @@ export const authRepository = {
             prisma.session.deleteMany({ where: { userId } }),
         ]),
 
-    listImages: async (userId: string) => {
-        const [tools, projects, locations] = await Promise.all([
-            prisma.tool.findMany({ where: { userId }, select: { toolPublicId: true } }),
-            prisma.project.findMany({ where: { userId }, select: { projectPublicId: true } }),
-            prisma.location.findMany({ where: { userId }, select: { locationPublicId: true } }),
-        ]);
-        return [
-            ...tools.map((tool) => tool.toolPublicId),
-            ...projects.map((project) => project.projectPublicId),
-            ...locations.map((location) => location.locationPublicId),
-        ];
-    },
-
-    // Les outils d'abord : ils empêchent la suppression de leur emplacement.
-    deleteUser: (userId: string) =>
-        prisma.$transaction([
-            prisma.tool.deleteMany({ where: { userId } }),
-            prisma.user.delete({ where: { id: userId } }),
-        ]),
+    // Tout le reste (outils, photos, prêts…) est supprimé en cascade par la base.
+    deleteUser: (userId: string) => prisma.user.delete({ where: { id: userId } }),
 };

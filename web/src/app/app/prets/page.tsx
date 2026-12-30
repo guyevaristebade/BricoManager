@@ -6,7 +6,7 @@ import { Field, Form, Select } from '@/components/Form';
 import { Empty, Loaded, Page } from '@/components/Page';
 import { useToast } from '@/components/Toast';
 import { api } from '@/lib/api';
-import { activeLoans, daysLate, dueLabel, formatDate, plural } from '@/lib/format';
+import { activeLoans, daysLate, dueLabel, formatDate, fullName, plural } from '@/lib/format';
 import type { Borrower, Loan, Tool } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
@@ -35,7 +35,7 @@ export default function LoansPage() {
     };
 
     const active = activeLoans(loans.data);
-    const past = loans.data?.filter((loan) => loan.loanStatus !== 'IN_PROGRESS') ?? [];
+    const past = loans.data?.filter((loan) => loan.loanStatus === 'COMPLETED' || loan.loanStatus === 'CANCELLED') ?? [];
 
     return (
         <Page
@@ -53,21 +53,21 @@ export default function LoansPage() {
                         {active.map((loan) => (
                             <li key={loan.id}>
                                 <header>
-                                    <h2>{loan.Borrower.BorrowerName}</h2>
+                                    <h2>{fullName(loan.borrower)}</h2>
                                     <p className={daysLate(loan.dueDate) ? 'late' : 'muted'}>
                                         {dueLabel(loan.dueDate)}
                                     </p>
-                                    {loan.Borrower.BorrowerTel && (
-                                        <a href={`tel:${loan.Borrower.BorrowerTel.replace(/[^\d+]/g, '')}`}>
-                                            Appeler le {loan.Borrower.BorrowerTel}
+                                    {loan.borrower.phone && (
+                                        <a href={`tel:${loan.borrower.phone.replace(/[^\d+]/g, '')}`}>
+                                            Appeler le {loan.borrower.phone}
                                         </a>
                                     )}
                                 </header>
                                 <ul>
-                                    {loan.items.map((item) => (
+                                    {loan.loanItems.map((item) => (
                                         <li key={item.id}>
                                             <span>{item.tool.toolName}</span>
-                                            {item.itemStatus === 'LOANED' ? (
+                                            {item.itemStatus === 'BORROWED' ? (
                                                 <span className="row-actions">
                                                     <button
                                                         className="button-plain"
@@ -124,21 +124,21 @@ export default function LoansPage() {
                             {people.data?.map((person) => (
                                 <li key={person.id}>
                                     <span>
-                                        <strong>{person.BorrowerName}</strong>{' '}
-                                        <span className="muted">{person.BorrowerTel}</span>
+                                        <strong>{fullName(person)}</strong>{' '}
+                                        <span className="muted">{person.phone}</span>
                                     </span>
                                     <span className="row-actions">
                                         <button
                                             className="button-plain"
                                             onClick={() => setModal({ kind: 'person', person })}
                                         >
-                                            Modifier<span className="sr-only"> {person.BorrowerName}</span>
+                                            Modifier<span className="sr-only"> {fullName(person)}</span>
                                         </button>
                                         <button
                                             className="button-plain"
                                             onClick={() => setModal({ kind: 'remove', person })}
                                         >
-                                            Supprimer<span className="sr-only"> {person.BorrowerName}</span>
+                                            Supprimer<span className="sr-only"> {fullName(person)}</span>
                                         </button>
                                     </span>
                                 </li>
@@ -153,8 +153,8 @@ export default function LoansPage() {
                             {past.map((loan) => (
                                 <li key={loan.id}>
                                     <span>
-                                        <strong>{loan.Borrower.BorrowerName}</strong>{' '}
-                                        {loan.items
+                                        <strong>{fullName(loan.borrower)}</strong>{' '}
+                                        {loan.loanItems
                                             .map(
                                                 (item) =>
                                                     item.tool.toolName + (item.itemStatus === 'LOST' ? ' (perdu)' : '')
@@ -183,24 +183,14 @@ export default function LoansPage() {
                             await done('Personne modifiée');
                         }}
                     >
-                        <Field name="BorrowerName" label="Nom" defaultValue={modal.person.BorrowerName} />
-                        <Field
-                            name="BorrowerTel"
-                            label="Téléphone (facultatif)"
-                            type="tel"
-                            defaultValue={modal.person.BorrowerTel ?? ''}
-                        />
-                        <Field
-                            name="BorrowerAdress"
-                            label="Adresse (facultatif)"
-                            defaultValue={modal.person.BorrowerAdress ?? ''}
-                        />
+                        <PersonFields person={modal.person} />
+                        <Field name="address" label="Adresse (facultatif)" defaultValue={modal.person.address ?? ''} />
                     </Form>
                 </Dialog>
             )}
             {modal?.kind === 'remove' && (
                 <Confirm
-                    title={`Supprimer ${modal.person.BorrowerName} ?`}
+                    title={`Supprimer ${fullName(modal.person)} ?`}
                     text="Son historique de prêts sera effacé définitivement."
                     action="Supprimer la personne"
                     onClose={close}
@@ -222,6 +212,19 @@ export default function LoansPage() {
         </Page>
     );
 }
+
+const PersonFields = ({ person }: { person?: Borrower }) => (
+    <>
+        <div className="field-row">
+            <Field name="firstName" label="Prénom" defaultValue={person?.firstName} />
+            <Field name="lastName" label="Nom (facultatif)" defaultValue={person?.lastName ?? ''} />
+        </div>
+        <div className="field-row">
+            <Field name="phone" label="Téléphone (facultatif)" type="tel" defaultValue={person?.phone ?? ''} />
+            <Field name="email" label="E-mail (facultatif)" type="email" defaultValue={person?.email ?? ''} />
+        </div>
+    </>
+);
 
 function LendForm({
     people,
@@ -246,8 +249,10 @@ function LendForm({
                         let id = borrowerId;
                         if (!id) {
                             const person = await api<Borrower>('/borrowers', 'POST', {
-                                BorrowerName: data.get('BorrowerName'),
-                                BorrowerTel: data.get('BorrowerTel'),
+                                firstName: data.get('firstName'),
+                                lastName: data.get('lastName'),
+                                phone: data.get('phone'),
+                                email: data.get('email'),
                             });
                             // Gardée si le prêt échoue ensuite, pour ne pas créer la personne deux fois
                             id = person.id;
@@ -280,18 +285,13 @@ function LendForm({
                         >
                             {people.map((person) => (
                                 <option key={person.id} value={person.id}>
-                                    {person.BorrowerName}
+                                    {fullName(person)}
                                 </option>
                             ))}
                             <option value="">Une nouvelle personne</option>
                         </Select>
                     )}
-                    {!borrowerId && (
-                        <div className="field-row">
-                            <Field name="BorrowerName" label="Nom de la personne" />
-                            <Field name="BorrowerTel" label="Téléphone (facultatif)" type="tel" />
-                        </div>
-                    )}
+                    {!borrowerId && <PersonFields />}
                     <Field name="dueDate" label="À rendre le (facultatif)" type="date" />
                 </Form>
             ) : (

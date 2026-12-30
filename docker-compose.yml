@@ -24,10 +24,6 @@ services:
             <<: *api-env
             TRUST_PROXY: 1
             CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
-            CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
-            CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
-            CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
-        volumes: [uploads:/app/uploads]
         depends_on: { migrate: { condition: service_completed_successfully } }
 
     web:
@@ -37,4 +33,3 @@ services:
 
 volumes:
     db:
-    uploads:

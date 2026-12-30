@@ -16,7 +16,7 @@ test('ranger, prêter puis récupérer un outil', async ({ page }) => {
     await register(page);
     await expect(page.getByText('Ton mur est vide')).toBeVisible();
     await addPlace(page, 'Garage');
-    await addTool(page, 'Perceuse Bosch', '../server/assets/Perceuse-visseuse-sans-fil.webp');
+    await addTool(page, 'Perceuse Bosch', '../server/assets/tools/Perceuse-visseuse-sans-fil.webp');
     await addTool(page, 'Marteau');
 
     const photo = page.locator('.tool-tile img');
@@ -25,7 +25,7 @@ test('ranger, prêter puis récupérer un outil', async ({ page }) => {
     await open(page, 'Prêts');
     await page.getByRole('button', { name: 'Prêter un outil' }).click();
     await page.getByLabel('Perceuse Bosch').check();
-    await page.getByLabel('Nom de la personne').fill('Karim');
+    await page.getByLabel('Prénom').fill('Karim');
     await page.getByLabel('À rendre le (facultatif)').fill('2020-01-01');
     await page.getByRole('button', { name: 'Enregistrer le prêt' }).click();
     await expect(page.getByRole('heading', { name: 'Karim' })).toBeVisible();

@@ -37,7 +37,18 @@ npm install
 npm run dev
 ```
 
-Sans compte Cloudinary, les photos sont enregistrées dans `server/uploads`.
+Si ta base vient de l'ancienne branche `main` (migrations d'août 2025), recrée-la : comme sur `develop`, l'historique
+repart de `20251015095827_init`. Une base créée depuis `develop` se met à jour sans perte avec `npm run db:deploy`.
+
+## Photos
+
+Les photos sont stockées dans PostgreSQL, table `Image`. Aucun service externe n'est nécessaire.
+
+- Chaque photo est convertie en WebP : 1200 px au maximum, plus une miniature de 480 px pour les listes.
+- Le navigateur la garde un an : la base n'est lue qu'au premier affichage.
+- Une sauvegarde de la base contient aussi les photos. Compte 100 à 200 Ko par photo, avec 500 photos par compte.
+- Au-delà de quelques Go, un stockage objet (S3, R2) devient plus économique. Seul
+  `server/src/common/services/image.service.ts` serait à changer.
 
 Pour devenir admin (gestion des catégories), modifie ton compte dans la base :
 
@@ -85,9 +96,10 @@ Toutes les routes commencent par `/api/v1`. Sauf mention contraire, il faut un e
 | GET, PATCH, DELETE      | `/projects/:id`             | Lire, modifier, supprimer un projet                        |
 | PUT                     | `/projects/:id/tools`       | Choisir les outils d'un projet                             |
 | GET, POST               | `/borrowers`                | Lister, ajouter une personne                               |
-| PATCH, DELETE           | `/borrowers/:id`            | Modifier, supprimer une personne                           |
+| GET, PATCH, DELETE      | `/borrowers/:id`            | Lire, modifier, supprimer une personne                           |
 | GET, POST               | `/loans`                    | Lister, enregistrer un prêt                                |
 | POST                    | `/loans/:id/return`         | Enregistrer un retour, complet ou non                      |
+| GET                     | `/images/:id`               | Photo (publique, `?size=small` pour la miniature)          |
 | GET                     | `/categories`               | Lister les catégories                                      |
 | POST, PUT, DELETE       | `/categories`, `/categories/:id` | Gérer les catégories (admin)                          |
 | GET                     | `/health`                   | État du service (public)                                   |

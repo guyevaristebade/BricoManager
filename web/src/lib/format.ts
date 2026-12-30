@@ -1,4 +1,9 @@
-import type { Loan } from './types';
+import type { Loan, PersonName } from './types';
+
+export const fullName = ({ firstName, lastName }: PersonName) => [firstName, lastName].filter(Boolean).join(' ');
+
+// Petite version d'une photo, pour les listes. Les anciennes photos hébergées ailleurs restent telles quelles.
+export const thumbnail = (url: string) => (url.startsWith('/api/') ? `${url}?size=small` : url);
 
 const DAY = 86_400_000;
 
@@ -26,11 +31,18 @@ export const dueLabel = (dueDate: string | null, now = new Date()) => {
     return `À rendre le ${formatDate(dueDate)}`;
 };
 
-export const toolStatusLabel = { AVAILABLE: 'À sa place', LOANED: 'Prêté', BROKEN: 'Cassé', LOST: 'Perdu' } as const;
+export const toolStatusLabel = {
+    AVAILABLE: 'À sa place',
+    BORROWED: 'Prêté',
+    RESERVED: 'Réservé',
+    DAMAGED: 'Abîmé',
+    MAINTENANCE: 'En réparation',
+    LOST: 'Perdu',
+} as const;
 export const projectStatusLabel = { PLANNED: 'Prévu', IN_PROGRESS: 'En cours', COMPLETED: 'Terminé' } as const;
 
 // Les retards d'abord, puis les retours les plus proches, puis les prêts sans date
 export const activeLoans = (loans: Loan[] | null) =>
     (loans ?? [])
-        .filter((loan) => loan.loanStatus === 'IN_PROGRESS')
+        .filter((loan) => loan.loanStatus === 'IN_PROGRESS' || loan.loanStatus === 'PARTIALLY_RETURNED')
         .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));

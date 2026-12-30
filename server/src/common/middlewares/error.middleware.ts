@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ErrorRequestHandler } from 'express';
 import { Prisma } from '@prisma/client';
 import jwt from 'jsonwebtoken';
@@ -12,7 +13,7 @@ const PRISMA_ERRORS: Record<string, [number, string]> = {
     P2025: [404, 'Élément introuvable'],
 };
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     if (res.headersSent) return next(err);
 
     if (err instanceof ZodError) {
@@ -33,7 +34,8 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
         return void sendError(res, err.status, 'Requête invalide');
     }
 
-    // Le détail reste dans les logs du serveur, jamais dans la réponse.
-    console.error(err);
-    sendError(res, 500, 'Une erreur est survenue de notre côté. Réessaie dans un instant.');
+    // Le détail reste dans les logs du serveur ; l'identifiant renvoyé permet de l'y retrouver.
+    const errorId = randomUUID();
+    console.error(`[${errorId}] ${req.method} ${req.path}`, err);
+    sendError(res, 500, `Une erreur est survenue de notre côté. Réessaie dans un instant. (${errorId.slice(0, 8)})`);
 };

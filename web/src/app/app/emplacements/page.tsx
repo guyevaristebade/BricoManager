@@ -6,7 +6,7 @@ import { Field, Form, PhotoField, withoutEmptyPhoto } from '@/components/Form';
 import { Empty, Loaded, Page } from '@/components/Page';
 import { useToast } from '@/components/Toast';
 import { api } from '@/lib/api';
-import { plural } from '@/lib/format';
+import { plural, thumbnail } from '@/lib/format';
 import type { Location } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
@@ -38,7 +38,7 @@ export default function LocationsPage() {
                     <ul className="place-list">
                         {locations.data.map((location) => (
                             <li key={location.id}>
-                                {location.locationImgUrl && <img src={location.locationImgUrl} alt="" />}
+                                {location.locationImgUrl && <img src={thumbnail(location.locationImgUrl)} alt="" />}
                                 <div>
                                     <h2>{location.locationName}</h2>
                                     <p>{location._count.tools ? plural(location._count.tools, 'outil') : 'Vide'}</p>

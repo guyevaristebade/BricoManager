@@ -6,7 +6,6 @@ import { CreateToolInput, ToolQuery, UpdateToolInput } from './tool.dto';
 import { toolRepository } from './tool.repository';
 
 type File = Express.Multer.File | undefined;
-const FOLDER = 'tools';
 const imageFields = (image?: StoredImage) => image && { toolImageUrl: image.url, toolPublicId: image.publicId };
 
 const findById = async (id: string, userId: string) => {
@@ -27,7 +26,7 @@ export const toolService = {
 
     create: async (userId: string, data: CreateToolInput, file: File) => {
         await checkRelations(userId, data);
-        return imageService.swap(file, FOLDER, null, (image) =>
+        return imageService.swap(userId, file, null, (image) =>
             toolRepository.create({ ...data, ...imageFields(image), userId })
         );
     },
@@ -38,7 +37,7 @@ export const toolService = {
         if (toolStatus && !(await toolRepository.updateStatus(id, userId, toolStatus))) {
             throw conflict('Cet outil est prêté : enregistre d’abord son retour');
         }
-        return imageService.swap(file, FOLDER, current.toolPublicId, (image) =>
+        return imageService.swap(userId, file, current.toolPublicId, (image) =>
             toolRepository.update(id, userId, { ...data, ...imageFields(image) })
         );
     },
@@ -48,6 +47,6 @@ export const toolService = {
         if (!(await toolRepository.deleteIfHome(id, userId))) {
             throw conflict('Cet outil est prêté : enregistre d’abord son retour');
         }
-        await imageService.remove(tool.toolPublicId);
+        await imageService.remove(userId, tool.toolPublicId);
     },
 };
