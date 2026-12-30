@@ -17,7 +17,7 @@ l'absence de bugs.
 
 ## Les tests détectent-ils vraiment les bugs ?
 
-14 bugs ont été remis volontairement dans le code, un par un, dont 6 de la version d'origine. **Les 14 ont fait échouer
+14 bugs ont été remis volontairement dans le code, un par un, dont plusieurs de la version d’origine. **Les 14 ont fait échouer
 au moins un test.**
 
 ## Bugs de la version d'origine
