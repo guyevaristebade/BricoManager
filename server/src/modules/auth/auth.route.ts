@@ -1,15 +1,33 @@
 import { Router } from 'express';
-import { authenticatedUser } from '@common/middlewares/auth.middleware';
-import { authController, loginSchema, registerSchema } from '@modules/auth';
-import { zodValidator } from '@common/middlewares/zodValidator.middleware';
-import { refreshTokenValidation } from '@common/middlewares/refreshTokenValidation.middleware';
+import { authenticated } from '@common/middlewares/auth.middleware';
+import { createEmailLimiter, createIpLimiter, createUserLimiter } from '@common/middlewares/rateLimit.middleware';
+import { validateBody } from '@common/middlewares/validate.middleware';
+import { authController } from './auth.controller';
+import { changePasswordSchema, deleteAccountSchema, loginSchema, registerSchema } from './auth.dto';
 
-export const authRouter = Router();
+export const createAuthRouter = () => {
+    const router = Router();
+    const ipLimiter = createIpLimiter();
+    const userLimiter = createUserLimiter();
 
-authRouter.post('/register', zodValidator(registerSchema), authController.register);
-
-authRouter.post('/login', zodValidator(loginSchema), authController.login);
-
-authRouter.get('/refresh-token', refreshTokenValidation, authController.refreshToken);
-
-authRouter.delete('/logout', authenticatedUser, authController.logout);
+    router.post('/register', ipLimiter, validateBody(registerSchema), authController.register);
+    router.post('/login', ipLimiter, validateBody(loginSchema), createEmailLimiter(), authController.login);
+    // POST et non GET : ces routes modifient la session
+    router.post('/refresh', authController.refresh);
+    router.post('/logout', authController.logout);
+    router.put(
+        '/password',
+        authenticated,
+        userLimiter,
+        validateBody(changePasswordSchema),
+        authController.changePassword
+    );
+    router.delete(
+        '/account',
+        authenticated,
+        userLimiter,
+        validateBody(deleteAccountSchema),
+        authController.deleteAccount
+    );
+    return router;
+};

@@ -1,92 +1,83 @@
-import { HttpException } from '@common/errors/httpException';
-import { ITokens, UserPayload, loginInput, RegisterInput, authRepository } from '@modules/auth';
-import { generateAccessToken, generateRefreshToken } from '@common/utils/jwt';
-import { hash, compareHash } from '@common/utils/crypto';
-import { profileRepository, userRepository } from '@modules/users';
-import { validateIds } from '@common/utils/validateIds';
+import bcrypt from 'bcryptjs';
+import { badRequest, conflict, unauthorized } from '@common/errors/httpException';
+import { createRefreshToken, hashRefreshToken, signAccessToken } from '@common/utils/tokens';
+import { ChangePasswordInput, LoginInput, RegisterInput } from './auth.dto';
+import { authRepository } from './auth.repository';
+
+export const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
+// Deux onglets peuvent renouveler le même jeton en même temps : ce n'est pas un vol.
+const ROTATION_GRACE = 10_000;
+const BCRYPT_COST = 12;
+// Comparée quand l'e-mail est inconnu, pour que la durée de réponse ne révèle pas qui a un compte.
+const DUMMY_HASH = bcrypt.hashSync(createRefreshToken(), BCRYPT_COST);
+
+const expiry = () => new Date(Date.now() + SESSION_DURATION);
+
+const openSession = async (userId: string) => {
+    const refreshToken = createRefreshToken();
+    await authRepository.openSession(userId, hashRefreshToken(refreshToken), expiry());
+    return { accessToken: signAccessToken(userId), refreshToken };
+};
+
+const requirePassword = async (userId: string, password: string) => {
+    const user = await authRepository.findById(userId);
+    if (!user) throw unauthorized();
+    if (!(await bcrypt.compare(password, user.password))) throw badRequest('Mot de passe actuel incorrect');
+};
 
 export const authService = {
-    register: async (data: RegisterInput): Promise<void> => {
-        const { email, name, password } = data;
-
-        // verify if user exists
-        const existingUser = await userRepository.findByEmail(data.email);
-
-        if (existingUser) throw new HttpException('Conflict', 409, "Cette Email est déjà occupé par quelqu'un !");
-
-        //hash password
-        const passwordHash = await hash(password);
-
-        // register user
-        const newUser = await authRepository.register({
-            email,
-            name,
-            password: passwordHash,
+    register: async (data: RegisterInput) => {
+        if (await authRepository.findByEmail(data.email)) throw conflict('Un compte existe déjà avec cet e-mail');
+        const user = await authRepository.createUser({
+            ...data,
+            password: await bcrypt.hash(data.password, BCRYPT_COST),
         });
-
-        // create user profile
-        await profileRepository.createProfile(newUser.id);
+        return openSession(user.id);
     },
 
-    login: async (data: loginInput): Promise<ITokens> => {
-        const { email, password } = data;
-
-        // est-ce qu'un utilisateur existe ?
-        const existingUser = await userRepository.findByEmail(email);
-
-        if (!existingUser) throw new HttpException('Unauthorized', 401, 'Email ou mot de passe incorrecte');
-
-        // comparons les mdp
-        const isPasswordValid = await compareHash(password, existingUser.password);
-
-        if (!isPasswordValid) throw new HttpException('Unauthorized', 401, 'Email ou mot de passe incorrecte');
-
-        // extraction de certaines informations sur l'utilisateur
-        const userPayload: UserPayload = {
-            id: existingUser.id,
-            email: existingUser.email,
-            name: existingUser.name,
-        };
-
-        // génération des tokens
-        const accessToken = generateAccessToken(userPayload);
-        const refreshToken = generateRefreshToken(userPayload);
-
-        // mise à jour de la date de login
-        await userRepository.updateLoginAt(existingUser.id);
-
-        // stockage du refreshToken en base
-        await authRepository.storeRefreshToken(existingUser.id, refreshToken);
-
-        return { refreshToken, accessToken };
+    login: async ({ email, password }: LoginInput) => {
+        const user = await authRepository.findByEmail(email);
+        const valid = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+        if (!user || !valid) throw unauthorized('E-mail ou mot de passe incorrect');
+        return openSession(user.id);
     },
 
-    refresh: async (userId: string, refreshToken: string): Promise<{ accessToken: string }> => {
-        validateIds({ userId });
+    refresh: async (token: string | undefined): Promise<{ accessToken: string; refreshToken?: string }> => {
+        if (!token) throw unauthorized();
+        const hash = hashRefreshToken(token);
+        const session = await authRepository.findSession(hash);
+        if (!session || session.expiresAt < new Date()) throw unauthorized();
 
-        const user = await userRepository.getUser(userId);
+        if (session.tokenHash !== hash) {
+            if (Date.now() - session.rotatedAt.getTime() < ROTATION_GRACE) {
+                return { accessToken: signAccessToken(session.userId) };
+            }
+            // Un ancien jeton réapparaît : il a pu être volé, on ferme toutes les sessions.
+            await authRepository.closeAllSessions(session.userId);
+            throw unauthorized();
+        }
 
-        if (!user || !user.refreshToken) throw new HttpException('Unauthorized', 401, 'Accès refusé');
-
-        const compareTokens = await compareHash(refreshToken, user.refreshToken);
-        if (!compareTokens) throw new HttpException('Unauthorized', 401, 'Accès refusé');
-
-        const userPayload: UserPayload = {
-            id: user.id,
-            email: user.email,
-            name: user.name,
-        };
-
-        const newAccessToken = generateAccessToken(userPayload);
-        const newRefreshToken = generateRefreshToken(userPayload);
-
-        await authRepository.storeRefreshToken(userId, newRefreshToken);
-
-        return { accessToken: newAccessToken };
+        const refreshToken = createRefreshToken();
+        const rotated = await authRepository.rotateSession(session.id, hash, hashRefreshToken(refreshToken), expiry());
+        const accessToken = signAccessToken(session.userId);
+        return rotated ? { accessToken, refreshToken } : { accessToken };
     },
 
-    logout: async (userId: string): Promise<void> => {
-        validateIds({ userId });
-        await authRepository.deleteRefreshToken(userId);
+    logout: async (token: string | undefined) => {
+        if (token) await authRepository.closeSession(hashRefreshToken(token));
     },
+
+    // Ferme toutes les sessions ouvertes, puis en rouvre une pour l'appareil courant.
+    changePassword: async (userId: string, data: ChangePasswordInput) => {
+        await requirePassword(userId, data.currentPassword);
+        await authRepository.changePassword(userId, await bcrypt.hash(data.newPassword, BCRYPT_COST));
+        return openSession(userId);
+    },
+
+    deleteAccount: async (userId: string, password: string) => {
+        await requirePassword(userId, password);
+        await authRepository.deleteUser(userId);
+    },
+
+    requirePassword,
 };

@@ -1,11 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  // Client sans moteur binaire : la connexion passe par l'adaptateur `pg`
+  engineType = "client"
 }
 
 datasource db {
@@ -13,142 +9,221 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ---------------------------------------------------------------- Comptes
 
-// Représente un utilisateur
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
   name      String
   password  String
-  // isVerified Boolean  @default(false)
   role      Role     @default(USER)
-  refreshToken String? @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  loginAt DateTime @default(now())
+  loginAt   DateTime @default(now())
 
-  profile UserProfile? // un profile appartient à un utilisateur unique
-
-  project Project[]
-  Tool Tool[]
-  Location Location[]
+  profile   UserProfile?
+  sessions  Session[]
+  projects  Project[]
+  tools     Tool[]
+  locations Location[]
+  borrowers Borrower[]
+  loans     Loan[]
+  images    Image[]
 }
 
-// Représente le profil d'un utilisateur 
-model UserProfile{
-  id        String   @id @default(cuid())
-  userId    String   @unique
+model UserProfile {
+  id        String  @id @default(cuid())
+  userId    String  @unique
   avatarUrl String?
   public_id String?
-  darkMode  Boolean  @default(false)
+  darkMode  Boolean @default(false)
 
-  user   User @relation(fields: [userId], references: [id]) // un utilisateur à un profile unique 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// Représente un projet 
+// Une session par appareil. Seule l'empreinte SHA-256 du jeton est stockée.
+model Session {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  // Jeton précédent : le revoir après rotation signale un vol
+  previousHash String?   @unique
+  rotatedAt    DateTime  @default(now())
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------- Projets
+
 model Project {
-  id                  String   @id @default(cuid())
-  userId              String
-  projectName         String
-  projectStatus       ProjectStatus @default(PLANNED)
-  projectDescription  String
-  projectImgUrl       String?
-  projectPublicId     String?
-  projectProgress     Int       @default(0)
-  projectStartDate    DateTime
-  projectEndDate      DateTime?
-  projectBudget       Float
-  createdAt           DateTime @default(now())
+  id                 String        @id @default(cuid())
+  userId             String
+  projectName        String
+  projectStatus      ProjectStatus @default(PLANNED)
+  projectDescription String
+  projectImgUrl      String?
+  projectPublicId    String?
+  projectProgress    Int           @default(0)
+  projectStartDate   DateTime
+  projectEndDate     DateTime?
+  projectBudget      Float
+  createdAt          DateTime      @default(now())
 
-  user                User @relation(fields: [userId], references: [id] ,onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tools ProjectTool[]
+
+  @@unique([id, userId])
+  @@unique([userId, projectName])
+  @@index([userId, projectStatus])
+  @@index([userId, projectStartDate])
+  @@index([userId, createdAt])
 }
 
+// Outils nécessaires à un projet
+model ProjectTool {
+  projectId String
+  toolId    String
 
-// Représente un outil
-model Tool{
-  id                String   @id @default(cuid())
-  userId            String  
-  toolName          String 
-  toolCategoryId    String
-  toolDescription   String
-  toolImageUrl      String
-  toolPublicId      String
-  locationId        String
-  link              String? // représente le lien du produit sur le site d'acchat 
-  toolStatus        ToolStatus @default(AVAILABLE)
-  nbLoaning         Int
-  toolPrice         Float
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tool    Tool    @relation(fields: [toolId], references: [id], onDelete: Cascade)
 
-  user              User @relation(fields: [userId], references: [id]) // un outil appartient à un utilisateur
-  category          Category @relation(fields: [toolCategoryId], references: [id]) // un outil appartient à une catégory d'outil
-  location          Location @relation(fields: [locationId], references: [id]) // un outil appartient à un emplacement
-
-  LoanCartItem    LoanCartItem[] // un tool peut apparaitre dans plusieurs LoanCartItem
+  @@id([projectId, toolId])
+  @@index([toolId])
 }
 
-// représente l'emplacement d'un outil
+// ---------------------------------------------------------------- Outils
+
+model Tool {
+  id              String     @id @default(cuid())
+  userId          String
+  toolName        String
+  toolCategoryId  String
+  toolDescription String
+  toolImageUrl    String?
+  toolPublicId    String?
+  locationId      String
+  link            String?
+  toolStatus      ToolStatus @default(AVAILABLE)
+  nbLoaning       Int        @default(0)
+  toolPrice       Float
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category     Category       @relation(fields: [toolCategoryId], references: [id])
+  location     Location       @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  loanItems    LoanItem[]
+  projects     ProjectTool[]
+
+  @@unique([userId, toolName])
+  @@index([userId, toolCategoryId, locationId, toolStatus, toolName])
+  @@index([userId, nbLoaning])
+  @@index([locationId])
+  @@index([toolCategoryId])
+}
+
 model Location {
-  id      String @id @default(cuid())
-  userId  String
-  locationName String
-  locationImgUrl  String?
+  id               String  @id @default(cuid())
+  userId           String
+  locationName     String
+  locationImgUrl   String?
   locationPublicId String?
-  tools Tool[] // un emplacement peut contenir plusieurs outils
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade) // un emplacement appartient à un utilisateur
+  tools Tool[]
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([id, userId])
+  @@unique([userId, locationName])
 }
 
+model Category {
+  id           String @id @default(cuid())
+  categoryName String @unique
 
-// représent la catégorie d'un outil
-model Category{
-  id                String   @id @default(cuid())
-  categoryName      String
-
-  tools Tool[]     // une catégory contient plusieurs outils 
+  tools Tool[]
 }
 
-// Représente un emprunteur 
-model Borrower{
-  id              String   @id @default(cuid())
-  BorrowerName    String
-  BorrowerAdress  String
-  BorrowerTel     String
-  createdAt       DateTime @default(now())
-  Loan Loan[]
+// ---------------------------------------------------------------- Photos
+
+// Les photos sont stockées ici, en WebP, dans leur propre table : lister des outils ne les charge jamais.
+model Image {
+  id        String   @id @default(uuid())
+  userId    String
+  data      Bytes // 1200 px maximum
+  thumbnail Bytes // 480 px maximum, pour les listes
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
+// ---------------------------------------------------------------- Prêts
 
-// représente un emprunt
-model Loan{
-  id                  String   @id @default(cuid())
-  borrowerId          String
-  items               LoanCartItem[]
-  loanStatus          LoanStatus @default(IN_PROGRESS)
-  loanDate            DateTime     @default(now())
-  returnDate          DateTime?
-  createdAt           DateTime @default(now())
-  updateAt            DateTime @updatedAt
+model Borrower {
+  id        String   @id @default(cuid())
+  userId    String
+  firstName String
+  lastName  String?
+  address   String?
+  phone     String?
+  email     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  Borrower                Borrower    @relation(fields: [borrowerId], references: [id]) // un emprunt concerne un emprunteur unique  
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loans Loan[]
+
+  @@unique([id, userId])
+  @@unique([userId, email])
+  @@index([userId, firstName, lastName])
 }
 
-// répresente un item dans un emprunt
-model LoanCartItem{
-  id                  String    @id @default(cuid())
-  toolId              String
-  cartId              String
-  itemStatus          LoanItemStatus @default(LOANED)
-  LoanDate          DateTime         @default(now())
-  returnDate          DateTime? // permet de gérer le cas ou parmi un emprunt de 3 outils 2 sont retournés, cela évite de casser le prêt  
-  cart                Loan     @relation(fields: [cartId], references: [id], onDelete: Cascade) // un LoanCartItem appartient à un panier unique  
-  tool                Tool     @relation(fields: [toolId], references: [id], onDelete: Cascade)  // un LoanCartItem concerne un outil unique
+model Loan {
+  id         String     @id @default(cuid())
+  userId     String
+  borrowerId String
+  loanStatus LoanStatus @default(IN_PROGRESS)
+  loanDate   DateTime   @default(now())
+  dueDate    DateTime?
+  returnDate DateTime?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  loanItems LoanItem[]
+  borrower  Borrower   @relation(fields: [borrowerId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([id, userId])
+  @@index([userId, borrowerId, loanStatus])
+  @@index([userId, borrowerId])
 }
 
+// Un outil dans un prêt : chaque outil peut être rendu séparément
+model LoanItem {
+  id         String         @id @default(cuid())
+  toolId     String
+  loanId     String
+  itemStatus LoanItemStatus @default(BORROWED)
+  loanDate   DateTime       @default(now())
+  returnDate DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
 
+  loan Loan @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  tool Tool @relation(fields: [toolId], references: [id], onDelete: Cascade)
 
-// --------------------------------------------------------------------------------------------------------------------------------//
+  @@index([loanId])
+  @@index([toolId])
+  @@index([loanId, itemStatus])
+  @@index([toolId, itemStatus])
+}
+
+// ---------------------------------------------------------------- Énumérations
 
 enum Role {
   USER
@@ -157,25 +232,28 @@ enum Role {
 
 enum ToolStatus {
   AVAILABLE // disponible
-  LOANED  // emprunté
-  BROKEN    // cassé
-  LOST      // perdu
+  BORROWED // emprunté
+  RESERVED // réservé
+  LOST // perdu
+  DAMAGED // endommagé
+  MAINTENANCE // en maintenance
 }
 
 enum LoanStatus {
-  IN_PROGRESS // En cours
-  RETURNED    // Retourné
-  CANCELLED   // Annulé
+  IN_PROGRESS
+  PARTIALLY_RETURNED // une partie des outils est rendue
+  COMPLETED
+  CANCELLED
 }
 
 enum LoanItemStatus {
-  LOANED // Emprunté
-  RETURNED // Retourné
-  LOST     // Perdu
+  BORROWED
+  RETURNED
+  LOST
 }
 
 enum ProjectStatus {
-  PLANNED      // planifié
-  IN_PROGRESS  // en cours
-  COMPLETED    //  Terminé
-} 
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+}

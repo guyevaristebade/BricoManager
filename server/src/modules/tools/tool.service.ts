@@ -1,85 +1,52 @@
-import { Tool } from '@prisma/client';
-import { IToolImg } from './tool.interface';
-import { cleanupFile } from '@common/utils/file';
-import { HttpException } from '@common/errors/httpException';
-import { cloudinaryService } from '@common/services/cloudinary.service';
-import { toolRepository, createToolInput, updateToolInput } from '@modules/tools';
-import { validateIds } from '@common/utils/validateIds';
+import { conflict, notFound } from '@common/errors/httpException';
+import { imageService, StoredImage } from '@common/services/image.service';
+import { categoryService } from '@modules/categories/category.service';
+import { locationService } from '@modules/locations/location.service';
+import { CreateToolInput, ToolQuery, UpdateToolInput } from './tool.dto';
+import { toolRepository } from './tool.repository';
+
+type File = Express.Multer.File | undefined;
+const imageFields = (image?: StoredImage) => image && { toolImageUrl: image.url, toolPublicId: image.publicId };
+
+const findById = async (id: string, userId: string) => {
+    const tool = await toolRepository.findById(id, userId);
+    if (!tool) throw notFound('Outil introuvable');
+    return tool;
+};
+
+// Empêche de ranger un outil dans l'emplacement de quelqu'un d'autre.
+const checkRelations = async (userId: string, data: UpdateToolInput) => {
+    if (data.locationId) await locationService.findOwned(data.locationId, userId);
+    if (data.toolCategoryId) await categoryService.findById(data.toolCategoryId);
+};
 
 export const toolService = {
-    create: async (userId: string, toolData: createToolInput, file: Express.Multer.File): Promise<Tool> => {
-        validateIds({ userId });
-        const isExist = await toolRepository.isExistByName(userId, toolData.toolName);
-        if (isExist) throw new HttpException('Conflit Error', 409, 'Un outil existe déjà !');
+    findAll: (userId: string, query: ToolQuery) => toolRepository.findAll(userId, query),
+    findById,
 
-        const savedImage = await cloudinaryService.uploadFile(file, 'tools');
-
-        await cleanupFile(file.path);
-
-        const imgData: IToolImg = {
-            toolImageUrl: savedImage.secure_url,
-            toolPublicId: savedImage.public_id,
-        };
-
-        return await toolRepository.create(userId, toolData, imgData);
+    create: async (userId: string, data: CreateToolInput, file: File) => {
+        await checkRelations(userId, data);
+        return imageService.swap(userId, file, null, (image) =>
+            toolRepository.create({ ...data, ...imageFields(image), userId })
+        );
     },
 
-    findAll: async (userId: string): Promise<Tool[]> => {
-        validateIds({ userId });
-        return await toolRepository.findAll(userId);
-    },
-
-    findAllWithDetails: async (userId: string): Promise<Tool[]> => {
-        validateIds({ userId });
-        return await toolRepository.findAllWithDetails(userId);
-    },
-
-    findById: async (id: string, userId: string): Promise<Tool | null> => {
-        validateIds({ id, userId });
-        return await toolRepository.findById(id, userId);
-    },
-
-    delete: async (id: string, userId: string): Promise<void> => {
-        validateIds({ id, userId });
-        const existingTool = await toolRepository.findById(id, userId);
-        if (!existingTool) throw new HttpException('Not Found Error', 404, 'Outil introuvable');
-
-        await cloudinaryService.deleteFile(existingTool.toolPublicId);
-        await toolRepository.delete(id, userId);
-    },
-
-    update: async (
-        id: string,
-        updateToolData: updateToolInput,
-        userId: string,
-        file?: Express.Multer.File
-    ): Promise<Tool> => {
-        validateIds({ id, userId });
-        let imgData;
-        const existingTool = await toolRepository.findById(id, userId);
-
-        if (!existingTool) throw new HttpException('Not Found Error', 404, 'Outil introuvable');
-
-        if (file) {
-            if (existingTool.toolPublicId) {
-                await cloudinaryService.deleteFile(existingTool.toolPublicId);
-            }
-
-            const savedImage = await cloudinaryService.uploadFile(file, 'tools');
-
-            await cleanupFile(file.path);
-
-            imgData = {
-                toolImageUrl: savedImage.secure_url,
-                toolPublicId: savedImage.public_id,
-            };
+    update: async (id: string, userId: string, { toolStatus, ...data }: UpdateToolInput, file: File) => {
+        const current = await findById(id, userId);
+        await checkRelations(userId, data);
+        if (toolStatus && !(await toolRepository.updateStatus(id, userId, toolStatus))) {
+            throw conflict('Cet outil est prêté : enregistre d’abord son retour');
         }
-
-        return await toolRepository.update(id, userId, updateToolData, imgData);
+        return imageService.swap(userId, file, current.toolPublicId, (image) =>
+            toolRepository.update(id, userId, { ...data, ...imageFields(image) })
+        );
     },
 
-    findByLocationId: async (id: string, userId: string): Promise<Tool[]> => {
-        validateIds({ id, userId });
-        return await toolRepository.findByLocationId(id, userId);
+    delete: async (id: string, userId: string) => {
+        const tool = await findById(id, userId);
+        if (!(await toolRepository.deleteIfHome(id, userId))) {
+            throw conflict('Cet outil est prêté : enregistre d’abord son retour');
+        }
+        await imageService.remove(userId, tool.toolPublicId);
     },
 };

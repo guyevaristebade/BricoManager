@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+.env
+.env.local
+dist/
+.next/
+# Notes et comptes personnels
+TODO.md
+pense-bête.md
+Refactor.md
+compte.json
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo

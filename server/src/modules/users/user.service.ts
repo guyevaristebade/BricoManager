@@ -1,26 +1,25 @@
-import { profileRepository, userRepository, updateUserInput } from '@modules/users';
-import { removePassword } from '@common/utils/pasword';
-import { HttpException } from '@common/errors/httpException';
-import { validateIds } from '@common/utils/validateIds';
+import { Prisma } from '@prisma/client';
+import { conflict, unauthorized } from '@common/errors/httpException';
+import { authService } from '@modules/auth/auth.service';
+import { UpdateUserInput } from './user.dto';
+import { userRepository } from './user.repository';
 
 export const userService = {
-    getUserInfo: async (userId: string) => {
-        validateIds({ userId });
-        const user = await userRepository.getUser(userId);
-        if (!user) throw new HttpException('Unauthorized Error', 401, 'Accès refusé');
-
-        const userProfile = await profileRepository.getProfile(userId);
-        const userWithoutPassword = removePassword(user);
-
-        return { user: userWithoutPassword, profile: userProfile };
+    getMe: async (userId: string) => {
+        const user = await userRepository.findPublic(userId);
+        if (!user) throw unauthorized();
+        return user;
     },
 
-    updateUserInfo: async (userId: string, data: updateUserInput) => {
-        validateIds({ userId });
-        const user = await userRepository.getUser(userId);
-        if (!user) throw new HttpException('Unauthorized Error', 401, 'Accès refusé');
-
-        const updatedUser = await userRepository.updateUserInfo(userId, data);
-        return removePassword(updatedUser);
+    updateMe: async (userId: string, { name, email, password }: UpdateUserInput) => {
+        if (email) await authService.requirePassword(userId, password!);
+        try {
+            return await userRepository.update(userId, { name, email });
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+                throw conflict('Cet e-mail est déjà utilisé');
+            }
+            throw error;
+        }
     },
 };

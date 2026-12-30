@@ -1,24 +1,18 @@
-import jwt from 'jsonwebtoken';
-import { Request, Response, NextFunction } from 'express';
-import { UserPayload } from '@modules/auth';
-import { HttpException } from '@common/errors/httpException';
-import { verifyToken } from '@common/utils/jwt';
+import { RequestHandler } from 'express';
+import { prisma } from '@config/db';
+import { forbidden, unauthorized } from '@common/errors/httpException';
+import { verifyAccessToken } from '@common/utils/tokens';
 
-export const authenticatedUser = (req: Request, res: Response, next: NextFunction) => {
-    const token = req.headers.authorization?.replace('Bearer ', '');
+export const authenticated: RequestHandler = (req, _res, next) => {
+    const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
+    if (scheme !== 'Bearer' || !token) throw unauthorized();
+    req.user = { id: verifyAccessToken(token) };
+    next();
+};
 
-    // on vérifie le token
-    if (!token) throw new HttpException('Unauthorized Error', 401, 'Accès refusé !');
-
-    try {
-        // on vérifie la validité du token
-        const decoded = verifyToken(token);
-
-        // s'il est valide on attache ses information à req
-        // Ici on étend dynamiquement l'objet Request avec la propriété user
-        req.user = decoded;
-        next();
-    } catch (error) {
-        next(error);
-    }
+// Le rôle est relu en base : le retirer prend effet tout de suite.
+export const adminOnly: RequestHandler = async (req, _res, next) => {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { role: true } });
+    if (user?.role !== 'ADMIN') throw forbidden();
+    next();
 };

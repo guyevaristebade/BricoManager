@@ -1,67 +1,61 @@
-import { Request, Response, NextFunction } from 'express';
-import { authService } from '@modules/auth';
-import { generateCookie } from '@common/utils/generateCookie';
-import { successApiResponse } from '@common/utils/apiResponse';
+import { CookieOptions, RequestHandler, Response } from 'express';
+import { env } from '@config/env';
+import { sendSuccess } from '@common/utils/apiResponse';
+import { authService, SESSION_DURATION } from './auth.service';
 
-export const authController = {
-    // brancher un service d'envoi de mail pour envoyer un mail de confirmation d'inscription
-    // ainsi qu'un mail pour validation de l'adresse email
-    register: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            await authService.register(req.body);
-            successApiResponse(res, {
-                status: 201,
-                message: 'Utilisateur enregistré avec succès',
-            });
-        } catch (error) {
-            next(error);
-        }
+const COOKIE = 'refresh_token';
+const cookieOptions: CookieOptions = {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/api/v1/auth',
+};
+
+const setCookie = (res: Response, token: string) =>
+    res.cookie(COOKIE, token, { ...cookieOptions, maxAge: SESSION_DURATION });
+
+const readCookie = (cookies: Record<string, unknown>) => {
+    const value = cookies[COOKIE];
+    return typeof value === 'string' ? value : undefined;
+};
+
+export const authController: Record<
+    'register' | 'login' | 'refresh' | 'logout' | 'changePassword' | 'deleteAccount',
+    RequestHandler
+> = {
+    register: async (req, res) => {
+        const { accessToken, refreshToken } = await authService.register(req.body);
+        setCookie(res, refreshToken);
+        sendSuccess(res, 201, 'Compte créé', { accessToken });
     },
 
-    // vérifier si l'utilisateur a bien validé son adresse email avant de lui permettre de se connecter
-    login: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const { refreshToken, accessToken } = await authService.login(req.body);
-
-            // on stock le refreshToken dans un cookie
-            generateCookie(refreshToken, res);
-            successApiResponse(res, {
-                status: 200,
-                message: 'Utilisateur connecté avec succès',
-                data: accessToken,
-            });
-        } catch (error) {
-            next(error);
-        }
+    login: async (req, res) => {
+        const { accessToken, refreshToken } = await authService.login(req.body);
+        setCookie(res, refreshToken);
+        sendSuccess(res, 200, 'Connecté', { accessToken });
     },
 
-    refreshToken: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const refreshToken = req.cookies.refresh_token;
-            const { accessToken } = await authService.refresh(userId, refreshToken);
-            successApiResponse(res, {
-                status: 200,
-                message: 'Token rafraîchi avec succès',
-                data: { accessToken },
-            });
-        } catch (error) {
-            next(error);
-        }
+    refresh: async (req, res) => {
+        const { accessToken, refreshToken } = await authService.refresh(readCookie(req.cookies));
+        if (refreshToken) setCookie(res, refreshToken);
+        sendSuccess(res, 200, 'Session renouvelée', { accessToken });
     },
 
-    logout: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            await authService.logout(userId);
-            res.clearCookie('refresh_token');
-            successApiResponse(res, {
-                status: 200,
-                message: 'Utilisateur déconnecté avec succès',
-                data: null,
-            });
-        } catch (error) {
-            next(error);
-        }
+    logout: async (req, res) => {
+        await authService.logout(readCookie(req.cookies));
+        res.clearCookie(COOKIE, cookieOptions);
+        sendSuccess(res, 200, 'Déconnecté');
+    },
+
+    changePassword: async (req, res) => {
+        const { accessToken, refreshToken } = await authService.changePassword(req.user!.id, req.body);
+        setCookie(res, refreshToken);
+        sendSuccess(res, 200, 'Mot de passe modifié', { accessToken });
+    },
+
+    deleteAccount: async (req, res) => {
+        await authService.deleteAccount(req.user!.id, req.body.password);
+        res.clearCookie(COOKIE, cookieOptions);
+        sendSuccess(res, 200, 'Compte supprimé');
     },
 };

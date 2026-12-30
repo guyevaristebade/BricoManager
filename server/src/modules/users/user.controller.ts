@@ -1,34 +1,12 @@
-import { successApiResponse } from '@common/utils/apiResponse';
-import { userService } from '@modules/users';
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response } from 'express';
+import { sendSuccess } from '@common/utils/apiResponse';
+import { userService } from './user.service';
 
 export const userController = {
-    getUserInfo: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const response = await userService.getUserInfo(userId);
-            successApiResponse(res, {
-                status: 200,
-                message: 'Informations utilisateur récupérées avec succès',
-                data: response,
-            });
-        } catch (error) {
-            next(error);
-        }
+    getMe: async (req: Request, res: Response) => {
+        sendSuccess(res, 200, 'Profil', await userService.getMe(req.user!.id));
     },
-
-    updateUserInfo: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const updateData = req.body;
-            const updatedUser = await userService.updateUserInfo(userId, updateData);
-            successApiResponse(res, {
-                status: 200,
-                message: 'Informations utilisateur mises à jour avec succès',
-                data: updatedUser,
-            });
-        } catch (error) {
-            next(error);
-        }
+    updateMe: async (req: Request, res: Response) => {
+        sendSuccess(res, 200, 'Profil modifié', await userService.updateMe(req.user!.id, req.body));
     },
 };

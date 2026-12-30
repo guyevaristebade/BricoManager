@@ -1,29 +1,20 @@
-import { Category } from '@prisma/client';
-import { categoryRepository, categoryInput } from '@modules/categories';
-import { validateIds } from '@common/utils/validateIds';
+import { conflict, notFound } from '@common/errors/httpException';
+import { CategoryInput } from './category.dto';
+import { categoryRepository } from './category.repository';
 
 export const categoryService = {
-    findAll: async (): Promise<Category[]> => {
-        return await categoryRepository.findAll();
+    findAll: categoryRepository.findAll,
+    create: (data: CategoryInput) => categoryRepository.create(data),
+    update: (id: string, data: CategoryInput) => categoryRepository.update(id, data),
+
+    findById: async (id: string) => {
+        const category = await categoryRepository.findById(id);
+        if (!category) throw notFound('Catégorie introuvable');
+        return category;
     },
 
-    findById: async (id: string): Promise<Category | null> => {
-        validateIds({ id });
-        return await categoryRepository.findById(id);
-    },
-
-    // only admin
-    create: async (categoryData: categoryInput): Promise<Category> => {
-        return await categoryRepository.create(categoryData);
-    },
-
-    update: async (id: string, categoryData: categoryInput): Promise<Category> => {
-        validateIds({ id });
-        return await categoryRepository.update(id, categoryData);
-    },
-
-    delete: async (id: string): Promise<void> => {
-        validateIds({ id });
+    delete: async (id: string) => {
+        if ((await categoryRepository.countTools(id)) > 0) throw conflict('Des outils utilisent cette catégorie');
         await categoryRepository.delete(id);
     },
 };

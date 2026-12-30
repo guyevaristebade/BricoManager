@@ -1,165 +1,113 @@
-# BricoManager 🛠️
+# BricoManager
 
-[![Feature-Based Architecture](https://img.shields.io/badge/Architecture-Feature--Based-blue)](https://martinfowler.com/articles/modular-monolith.html)
-[![Modular Monolith](https://img.shields.io/badge/Pattern-Modular%20Monolith-green)](https://www.kamilgrzybek.com/design/modular-monolith-primer/)
+Range tes outils, suis tes projets de bricolage et retrouve ce que tu as prêté.
 
-## 📖 Présentation du projet
+| Dossier  | Contenu                                                   |
+| -------- | --------------------------------------------------------- |
+| `server` | API : Express 5, TypeScript, Prisma, PostgreSQL           |
+| `web`    | Site : Next.js, React, CSS, GSAP pour les scènes au scroll |
+| `doc`    | Cahier des charges, maquettes, rapport de tests           |
 
-**BricoManager** est une application web de gestion d'outils familiaux permettant d'enregistrer, organiser et suivre l'historique des prêts d'outils. L'objectif est d'éviter les pertes d'outils et de structurer efficacement leur gestion au sein de la famille.
-
-### 🎯 Objectifs
-
-- **📦 Inventaire digital** : Cataloguer tous les outils avec photos et descriptions
-- **📍 Localisation** : Organiser les outils par emplacements (garage, atelier, etc.)
-- **📋 Gestion de projets** : Associer les outils à des projets spécifiques
-- **👥 Prêts familiaux** : Suivre qui emprunte quoi et quand
-- **📊 Historique** : Traçabilité complète des mouvements d'outils
-
-## 🚀 Stack Technique
-
-### Backend
-
-[![Express](https://img.shields.io/badge/Express.js-000.svg?logo=express&logoColor=white)](https://expressjs.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white)](https://jwt.io/)
-[![Zod](https://img.shields.io/badge/Zod-3A7AFE?logo=zod&logoColor=white)](https://zod.dev/)
-[![Bcrypt](https://img.shields.io/badge/Bcrypt-1A237E?logo=bcrypt&logoColor=white)](https://github.com/kelektiv/node.bcrypt.js)
-[![Cloudinary](https://img.shields.io/badge/Cloudinary-3448C5?logo=cloudinary&logoColor=white)](https://cloudinary.com/)
-[![Jest](https://img.shields.io/badge/Jest-C21325?logo=jest&logoColor=white)](https://jestjs.io/)
-
-### Frontend
-
-[![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Axios](https://img.shields.io/badge/Axios-5A29E4?logo=axios&logoColor=white)](https://axios-http.com/)
-
-### DevOps & Services
-
-[![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![HTTPOnly Cookie](https://img.shields.io/badge/Cookie-HTTPOnly-ffca28)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies)
-
-## ✨ Fonctionnalités
-
-### 🔐 Authentification & Sécurité
-
-- **Inscription/Connexion** sécurisée avec validation email
-- **Gestion des tokens** JWT (Access + Refresh) avec rotation automatique
-- **Gestion des rôles** utilisateur (USER/ADMIN)
-- **Sécurité des uploads** avec validation d'images et scan malware
-- **Rate limiting** sur les endpoints sensibles
-
-### 🛠️ Gestion des Outils
-
-- **CRUD complet** : Créer, consulter, modifier, supprimer
-- **Upload d'images** sécurisé via Cloudinary
-- **Statuts multiples** : Disponible, Prêté, Cassé, Perdu
-- **Catégorisation** par types d'outils
-- **Localisation** par emplacements (garage, atelier, etc.)
-- **Filtrage avancé** par statut, catégorie, emplacement
-
-### 📋 Gestion des Projets
-
-- **Planification de projets** avec timeline
-- **Association outils/projets** pour le suivi
-- **Statuts de projet** : Planifié, En cours, Terminé
-- **Budget et dates** de réalisation
-- **Upload d'images** pour documenter les projets
-
-### 📍 Gestion des Emplacements
-
-- **Organisation spatiale** des outils
-- **Hiérarchie d'emplacements** (Maison > Garage > Établi)
-- **Visualisation** des outils par emplacement
-- **Images d'emplacements** pour identification visuelle
-
-### 👥 Système d'Emprunt (Roadmap)
-
-- **Gestion des emprunteurs** (famille, amis)
-- **Historique des prêts** complet
-- **Notifications** de retour d'outils
-- **Statistiques** d'utilisation
-
-### 🔍 Recherche & Filtres
-
-- **Recherche textuelle** dans les outils
-- **Filtres multiples** combinables
-- **Tri** par nom, date, prix, statut
-- **Export** des données
-
-## 🎯 MVP (Minimum Viable Product)
-
-Le MVP actuel comprend :
-
-- ✅ **Système d'authentification** complet avec refresh token
-- ✅ **Gestion des outils** (CRUD avec images)
-- ✅ **Gestion des projets** (CRUD avec timeline)
-- ✅ **Gestion des emplacements** (organisation spatiale)
-- ✅ **Upload d'images** sécurisé
-
-### 🚧 Prochaines étapes
-
-- 🔲 Interface web frontend (Next.js)
-- 🔲 Système d'emprunt complet
-- 🔲 Dashboard analytics
-- 🔲 Notifications temps réel
-- 🔲 API RESTful documentée
-- 🔲 Envoie d'email pour Mot de passe oublié et validation de compte
-- 🔲 Tests unitaires et d'intégration
-
-## 2. Installation
+## Lancer avec Docker
 
 ```bash
-git clone https://github.com/guyevaristebade/Secure-Auth-System.git
-cd Secure-Auth-System
+cp .env.example .env   # remplis les deux valeurs
+docker compose up --build
+```
+
+Ouvre ensuite http://localhost:3000.
+
+## Lancer sans Docker
+
+Il faut Node 20.19 ou plus et PostgreSQL.
+
+```bash
+# API, sur le port 3001
+cd server
+cp .env.example .env   # remplis DATABASE_URL et ACCESS_TOKEN_SECRET
 npm install
-cp .env.example .env
+npm run db:generate
+npm run db:deploy
+npm run db:seed
+npm run dev
+
+# Site, sur le port 3000, dans un second terminal
+cd web
+npm install
 npm run dev
 ```
 
-## 3. Variables d’environnement (.env)
+Si ta base vient de l'ancienne branche `main` (migrations d'août 2025), recrée-la : comme sur `develop`, l'historique
+repart de `20251015095827_init`. Une base créée depuis `develop` se met à jour sans perte avec `npm run db:deploy`.
 
-PORT=
+## Photos
 
-DATABASE_URL=
+Les photos sont stockées dans PostgreSQL, table `Image`. Aucun service externe n'est nécessaire.
 
-ACCESS_TOKEN_SECRET=
+- Chaque photo est convertie en WebP : 1200 px au maximum, plus une miniature de 480 px pour les listes.
+- Le navigateur la garde un an : la base n'est lue qu'au premier affichage.
+- Une sauvegarde de la base contient aussi les photos. Compte 100 à 200 Ko par photo, avec 500 photos par compte.
+- Au-delà de quelques Go, un stockage objet (S3, R2) devient plus économique. Seul
+  `server/src/common/services/image.service.ts` serait à changer.
 
-REFRESH_TOKEN_SECRET=
+Pour devenir admin (gestion des catégories), modifie ton compte dans la base :
 
-NODE_ENV=
-
-CORS_ORIGIN=
-
-## 4. Structure du projet
-
-```bash
-src/
-├── common/              # Utilitaires et constantes partagées
-├── config/              # Configuration de la base de données et autres
-├── modules/             # Modules fonctionnels de l'application
-├── server.ts            # Point d'entrée du serveur
-└── app.ts               # Configuration Express
+```sql
+UPDATE "User" SET role = 'ADMIN' WHERE email = 'toi@exemple.fr';
 ```
 
-## 5. Endpoints API
+## Tester
 
-| Méthode | Route                     | Auth ? | Rôle requis | Description             |
-| ------- | ------------------------- | ------ | ----------- | ----------------------- |
-| POST    | `/api/auth/register`      | ❌     | -           | Inscription             |
-| POST    | `/api/auth/login`         | ❌     | -           | Connexion               |
-| GET     | `/api/auth/refresh-token` | ✅     | -           | Génère un nouveau token |
-| DELETE  | `/api/auth/logout`        | ✅     | -           | Déconnexion             |
-| GET     | `/api/user/me`            | ✅     | -           | user information        |
+```bash
+cd server && npm test        # API, sur la base « bricomanager_test », recréée à chaque fois
+cd web && npm test           # interface
+cd web && npm run test:e2e   # parcours complets, après « npm run build » dans les deux dossiers
+```
 
-## 6. Middlewares
+Variables utiles : `TEST_DATABASE_URL`, `E2E_DATABASE_URL`, `CHROMIUM_PATH`.
+La base des parcours complets doit être migrée et contenir les catégories (`db:deploy` puis `db:seed`).
 
-- authenticatedUser: vérifie le JWT Access Token pour savoir si l'utilisateur est connecté
+## Mettre en ligne
 
-- refreshTokenValidation: vérifie validité du refresh_token
+- `API_URL` est lue **au moment du build** du site.
+- Le site doit être servi en HTTPS, sinon le navigateur refuse le cookie de session.
+- Règle `TRUST_PROXY` sur le nombre exact de proxys devant l'API. Celui qui reçoit les visiteurs doit réécrire
+  l'en-tête `X-Forwarded-For`.
+- L'API ne doit pas être exposée directement : seul le site a besoin d'y accéder.
 
-- validation(schema): valide les données avec Zod
+## API
 
-- checkRole('ADMIN'): protège des routes par rôle
+Toutes les routes commencent par `/api/v1`. Sauf mention contraire, il faut un en-tête `Authorization: Bearer <jeton>`.
+
+| Méthode                 | Route                       | Rôle                                                       |
+| ----------------------- | --------------------------- | ---------------------------------------------------------- |
+| POST                    | `/auth/register`            | Créer un compte (public)                                   |
+| POST                    | `/auth/login`               | Se connecter (public)                                      |
+| POST                    | `/auth/refresh`             | Renouveler la session (cookie)                             |
+| POST                    | `/auth/logout`              | Se déconnecter (cookie)                                    |
+| PUT                     | `/auth/password`            | Changer de mot de passe, ferme les autres appareils        |
+| DELETE                  | `/auth/account`             | Supprimer son compte et ses données                        |
+| GET, PATCH              | `/users/me`                 | Lire, modifier son profil                                  |
+| GET, POST               | `/tools`                    | Lister (`search`, `status`, `locationId`, `categoryId`), ajouter |
+| GET, PATCH, DELETE      | `/tools/:id`                | Lire, modifier, supprimer un outil                         |
+| GET, POST               | `/locations`                | Lister, ajouter un lieu                                    |
+| GET, PATCH, DELETE      | `/locations/:id`            | Lire (avec ses outils), modifier, supprimer un lieu        |
+| GET, POST               | `/projects`                 | Lister, créer un projet                                    |
+| GET, PATCH, DELETE      | `/projects/:id`             | Lire, modifier, supprimer un projet                        |
+| PUT                     | `/projects/:id/tools`       | Choisir les outils d'un projet                             |
+| GET, POST               | `/borrowers`                | Lister, ajouter une personne                               |
+| GET, PATCH, DELETE      | `/borrowers/:id`            | Lire, modifier, supprimer une personne                           |
+| GET, POST               | `/loans`                    | Lister, enregistrer un prêt                                |
+| POST                    | `/loans/:id/return`         | Enregistrer un retour, complet ou non                      |
+| GET                     | `/images/:id`               | Photo (publique, `?size=small` pour la miniature)          |
+| GET                     | `/categories`               | Lister les catégories                                      |
+| POST, PUT, DELETE       | `/categories`, `/categories/:id` | Gérer les catégories (admin)                          |
+| GET                     | `/health`                   | État du service (public)                                   |
+
+Les photos s'envoient en `multipart/form-data`, dans le champ `image`.
+
+## Pas encore fait
+
+- Vérification de l'adresse e-mail et mot de passe oublié : il faut un service d'envoi d'e-mails.
+- Rappels automatiques avant la date de retour d'un prêt.
+- Gestion des utilisateurs par un admin.

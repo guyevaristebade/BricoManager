@@ -1,0 +1,47 @@
+name: Tests
+on:
+    push:
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    tests:
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:16-alpine
+                env: { POSTGRES_PASSWORD: postgres }
+                ports: ['5432:5432']
+                options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+        env:
+            DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bricomanager_e2e
+            ACCESS_TOKEN_SECRET: secret-de-test-de-plus-de-32-caracteres
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with: { node-version: 22 }
+
+            - name: API
+              working-directory: server
+              run: |
+                  npm ci
+                  npm run build
+                  npm run typecheck
+                  npm test
+
+            - name: Site
+              working-directory: web
+              run: |
+                  npm ci
+                  npm run typecheck
+                  npm test
+                  npm run build
+
+            - name: Parcours complets
+              run: |
+                  cd server && npx prisma migrate deploy && npm run db:seed
+                  # Le schéma Prisma et les migrations doivent décrire la même base
+                  npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+                  cd ../web && npx playwright install --with-deps chromium && npm run test:e2e

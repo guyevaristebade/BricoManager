@@ -1,33 +1,41 @@
-import prisma from '@config/db';
-import { User } from '@prisma/client';
-import { RegisterInput, loginInput } from '@modules/auth';
+import { prisma } from '@config/db';
+import { RegisterInput } from './auth.dto';
 
 export const authRepository = {
-    register: async (registerData: RegisterInput): Promise<User> => {
-        const user = await prisma.user.create({
-            data: registerData,
+    findByEmail: (email: string) => prisma.user.findUnique({ where: { email } }),
+    findById: (id: string) => prisma.user.findUnique({ where: { id } }),
+
+    createUser: (data: RegisterInput) => prisma.user.create({ data: { ...data, profile: { create: {} } } }),
+
+    openSession: (userId: string, tokenHash: string, expiresAt: Date) =>
+        prisma.$transaction([
+            prisma.session.deleteMany({ where: { userId, expiresAt: { lt: new Date() } } }),
+            prisma.session.create({ data: { userId, tokenHash, expiresAt } }),
+            prisma.user.update({ where: { id: userId }, data: { loginAt: new Date() } }),
+        ]),
+
+    findSession: (hash: string) =>
+        prisma.session.findFirst({ where: { OR: [{ tokenHash: hash }, { previousHash: hash }] } }),
+
+    // La condition sur tokenHash empêche deux requêtes simultanées de renouveler le même jeton.
+    rotateSession: async (id: string, currentHash: string, nextHash: string, expiresAt: Date) => {
+        const { count } = await prisma.session.updateMany({
+            where: { id, tokenHash: currentHash },
+            data: { tokenHash: nextHash, previousHash: currentHash, rotatedAt: new Date(), expiresAt },
         });
-        return user;
+        return count === 1;
     },
 
-    login: async (loginData: loginInput): Promise<User | null> => {
-        const user = await prisma.user.findUnique({
-            where: { email: loginData.email },
-        });
-        return user;
-    },
+    closeSession: (hash: string) =>
+        prisma.session.deleteMany({ where: { OR: [{ tokenHash: hash }, { previousHash: hash }] } }),
+    closeAllSessions: (userId: string) => prisma.session.deleteMany({ where: { userId } }),
 
-    deleteRefreshToken: async (userId: string) => {
-        await prisma.user.update({
-            where: { id: userId },
-            data: { refreshToken: null },
-        });
-    },
+    changePassword: (userId: string, password: string) =>
+        prisma.$transaction([
+            prisma.user.update({ where: { id: userId }, data: { password } }),
+            prisma.session.deleteMany({ where: { userId } }),
+        ]),
 
-    storeRefreshToken: async (userId: string, token: string | null): Promise<User> => {
-        return await prisma.user.update({
-            where: { id: userId },
-            data: { refreshToken: token },
-        });
-    },
+    // Tout le reste (outils, photos, prêts…) est supprimé en cascade par la base.
+    deleteUser: (userId: string) => prisma.user.delete({ where: { id: userId } }),
 };

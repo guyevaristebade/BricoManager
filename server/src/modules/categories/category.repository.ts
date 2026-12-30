@@ -1,39 +1,11 @@
-import { Category } from '@prisma/client';
-import prisma from '@config/db';
-import { categoryInput } from '@modules/categories';
+import { prisma } from '@config/db';
+import { CategoryInput } from './category.dto';
 
 export const categoryRepository = {
-    findAll: async (): Promise<Category[]> => {
-        return await prisma.category.findMany({
-            orderBy: {
-                categoryName: 'asc',
-            },
-        });
-    },
-
-    findById: async (id: string): Promise<Category | null> => {
-        return await prisma.category.findUnique({
-            where: { id },
-        });
-    },
-
-    // for admin
-    create: async (categoryData: categoryInput): Promise<Category> => {
-        return await prisma.category.create({
-            data: categoryData,
-        });
-    },
-
-    update: async (id: string, categoryData: categoryInput): Promise<Category> => {
-        return await prisma.category.update({
-            where: { id },
-            data: categoryData,
-        });
-    },
-
-    delete: async (id: string): Promise<void> => {
-        await prisma.category.delete({
-            where: { id },
-        });
-    },
+    findAll: () => prisma.category.findMany({ orderBy: { categoryName: 'asc' } }),
+    findById: (id: string) => prisma.category.findUnique({ where: { id } }),
+    create: (data: CategoryInput) => prisma.category.create({ data }),
+    update: (id: string, data: CategoryInput) => prisma.category.update({ where: { id }, data }),
+    delete: (id: string) => prisma.category.delete({ where: { id } }),
+    countTools: (toolCategoryId: string) => prisma.tool.count({ where: { toolCategoryId } }),
 };

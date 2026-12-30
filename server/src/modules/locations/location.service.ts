@@ -1,110 +1,43 @@
-import { Location, Tool } from '@prisma/client';
-import { createLocationInput, LocationImgData, locationRepository, updateLocationInput } from '@modules/locations';
-import { cloudinaryService } from '@common/services/cloudinary.service';
-import { cleanupFile } from '@common/utils/file';
-import { toolRepository } from '@modules/tools';
-import { HttpException } from '@common/errors/httpException';
-import { validateIds } from '@common/utils/validateIds';
+import { conflict, notFound } from '@common/errors/httpException';
+import { imageService, StoredImage } from '@common/services/image.service';
+import { CreateLocationInput, UpdateLocationInput } from './location.dto';
+import { locationRepository } from './location.repository';
+
+type File = Express.Multer.File | undefined;
+const imageFields = (image?: StoredImage) => image && { locationImgUrl: image.url, locationPublicId: image.publicId };
+
+const findOwned = async (id: string, userId: string) => {
+    const location = await locationRepository.findById(id, userId);
+    if (!location) throw notFound('Emplacement introuvable');
+    return location;
+};
 
 export const locationService = {
-    create: async (
-        userId: string,
-        createLocationData: createLocationInput,
-        file?: Express.Multer.File
-    ): Promise<Location> => {
-        validateIds({ userId });
+    findAll: locationRepository.findAll,
+    findOwned,
 
-        // Vérifier si une location avec ce nom existe déjà pour cet utilisateur
-        const existingLocation = await locationRepository.findByName(userId, createLocationData.locationName);
-
-        if (existingLocation) throw new HttpException('CConflict', 409, 'Location already exists');
-
-        let locationImgData: LocationImgData | undefined;
-
-        if (file) {
-            // upload location image on cloudinary
-            const savedImage = await cloudinaryService.uploadFile(file, 'location');
-            locationImgData = {
-                locationImgUrl: savedImage.secure_url,
-                locationPublicId: savedImage.public_id,
-            };
-            // Clean up the local file after upload
-            await cleanupFile(file.path);
-        }
-
-        const location = await locationRepository.create(userId, createLocationData, locationImgData);
-
+    findWithTools: async (id: string, userId: string) => {
+        const location = await locationRepository.findWithTools(id, userId);
+        if (!location) throw notFound('Emplacement introuvable');
         return location;
     },
 
-    findAll: async (userId: string): Promise<Location[]> => {
-        validateIds({ userId });
-        const locations = await locationRepository.findAll(userId);
-        return locations;
+    create: (userId: string, data: CreateLocationInput, file: File) =>
+        imageService.swap(userId, file, null, (image) =>
+            locationRepository.create({ ...data, ...imageFields(image), userId })
+        ),
+
+    update: async (id: string, userId: string, data: UpdateLocationInput, file: File) => {
+        const current = await findOwned(id, userId);
+        return imageService.swap(userId, file, current.locationPublicId, (image) =>
+            locationRepository.update(id, userId, { ...data, ...imageFields(image) })
+        );
     },
 
-    findById: async (id: string, userId: string): Promise<{ location: Location; tools: Tool[] }> => {
-        validateIds({ id, userId });
-        const location = await locationRepository.findById(id, userId);
-
-        if (!location) throw new HttpException('Not Found Error', 404, 'Emplacement introuvable');
-
-        const tools = await toolRepository.findByLocationId(id, userId);
-
-        return { location, tools };
-    },
-
-    update: async (
-        id: string,
-        updateData: updateLocationInput,
-        userId: string,
-        file?: Express.Multer.File
-    ): Promise<Location> => {
-        validateIds({ id, userId });
-        const existingLocation = await locationRepository.isExistById(id, userId);
-
-        if (!existingLocation) throw new HttpException('Not Found Error', 404, 'Emplacement introuvable');
-
-        let locationImgData: LocationImgData | undefined;
-
-        if (file) {
-            const savedImage = await cloudinaryService.uploadFile(file, 'location');
-            locationImgData = {
-                locationImgUrl: savedImage.secure_url,
-                locationPublicId: savedImage.public_id,
-            };
-
-            if (existingLocation.locationPublicId) {
-                await cloudinaryService.deleteFile(existingLocation.locationPublicId);
-            }
-
-            await cleanupFile(file.path);
-        }
-
-        const updateLocation = await locationRepository.update(id, userId, updateData, locationImgData);
-
-        return updateLocation;
-    },
-
-    delete: async (id: string, userId: string): Promise<void> => {
-        validateIds({ id, userId });
-        const existingLocation = await locationRepository.isExistById(id, userId);
-
-        if (!existingLocation) throw new HttpException('Not Found Error', 404, 'Emplacement introuvable');
-
-        const countTools = await locationRepository.countTools(id);
-
-        if (countTools > 0)
-            throw new HttpException(
-                'Conflict Error',
-                409,
-                "Impossible de supprimer l'emplacement : des outils sont toujours associés à cet emplacement"
-            );
-
-        if (existingLocation.locationPublicId) {
-            await cloudinaryService.deleteFile(existingLocation.locationPublicId);
-        }
-
+    delete: async (id: string, userId: string) => {
+        const location = await findOwned(id, userId);
+        if (location._count.tools > 0) throw conflict('Déplace d’abord les outils rangés ici');
         await locationRepository.delete(id, userId);
+        await imageService.remove(userId, location.locationPublicId);
     },
 };

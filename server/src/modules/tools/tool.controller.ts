@@ -1,71 +1,26 @@
-import { successApiResponse } from '@common/utils/apiResponse';
-import { toolService } from '@modules/tools';
-import { NextFunction, Response, Request } from 'express';
+import { Request, Response } from 'express';
+import { sendSuccess } from '@common/utils/apiResponse';
+import { toolQuerySchema } from './tool.dto';
+import { toolService } from './tool.service';
+
+type WithId = Request<{ id: string }>;
 
 export const toolController = {
-    create: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const file = req.file!;
-            const createToolResponse = await toolService.create(userId, req.body, file);
-            successApiResponse(res, { status: 201, message: 'Outil crée avec succès', data: createToolResponse });
-        } catch (error) {
-            next(error);
-        }
+    findAll: async (req: Request, res: Response) => {
+        sendSuccess(res, 200, 'Outils', await toolService.findAll(req.user!.id, toolQuerySchema.parse(req.query)));
     },
-
-    findAll: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const tools = await toolService.findAll(userId);
-            successApiResponse(res, { status: 200, message: 'Outils récupérés avec succès', data: tools });
-        } catch (error) {
-            next(error);
-        }
+    findById: async (req: WithId, res: Response) => {
+        sendSuccess(res, 200, 'Outil', await toolService.findById(req.params.id, req.user!.id));
     },
-
-    findById: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const toolId = req.params.id;
-            const tool = await toolService.findById(toolId, userId);
-            successApiResponse(res, { status: 200, message: 'Outil récupéré avec succès', data: tool });
-        } catch (error) {
-            next(error);
-        }
+    create: async (req: Request, res: Response) => {
+        sendSuccess(res, 201, 'Outil ajouté', await toolService.create(req.user!.id, req.body, req.file));
     },
-
-    update: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const toolId = req.params.id;
-            const file = req.file;
-            const updateToolResponse = await toolService.update(toolId, req.body, userId, file);
-            successApiResponse(res, { status: 200, message: 'Outil mis à jour avec succès', data: updateToolResponse });
-        } catch (error) {
-            next(error);
-        }
+    update: async (req: WithId, res: Response) => {
+        const updated = await toolService.update(req.params.id, req.user!.id, req.body, req.file);
+        sendSuccess(res, 200, 'Outil modifié', updated);
     },
-
-    delete: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const toolId = req.params.id;
-            await toolService.delete(toolId, userId);
-            successApiResponse(res, { status: 200, message: 'Outil supprimé avec succès' });
-        } catch (error) {
-            next(error);
-        }
-    },
-
-    findByLocationId: async (req: Request, res: Response, next: NextFunction) => {
-        try {
-            const userId = req.user!.id;
-            const locationId = req.params.id;
-            const tools = await toolService.findByLocationId(locationId, userId);
-            successApiResponse(res, { status: 200, message: 'Outils trouvés', data: tools });
-        } catch (error) {
-            next(error);
-        }
+    delete: async (req: WithId, res: Response) => {
+        await toolService.delete(req.params.id, req.user!.id);
+        sendSuccess(res, 200, 'Outil supprimé');
     },
 };
