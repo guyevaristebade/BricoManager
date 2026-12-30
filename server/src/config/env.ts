@@ -18,6 +18,20 @@ export const envSchema = z.object({
                 .map((origin) => origin.trim())
                 .filter(Boolean)
         ),
+    // Adresse d'écoute ; 127.0.0.1 rend l'API inaccessible de l'extérieur
+    HOST: z.string().min(1).optional(),
+    // Comptes admis, séparés par des virgules. Vide : inscription ouverte à tous.
+    ALLOWED_EMAILS: z
+        .string()
+        .default('')
+        .transform((value) =>
+            value
+                .split(',')
+                .map((email) => email.trim().toLowerCase())
+                .filter(Boolean)
+        ),
+    // En-tête où l'hébergeur écrit l'adresse IP du visiteur, si ce n'est pas X-Forwarded-For
+    CLIENT_IP_HEADER: z.string().toLowerCase().min(1).optional(),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     RATE_LIMIT: z.coerce.number().int().positive().default(600),
     AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(10),

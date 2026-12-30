@@ -67,7 +67,20 @@ cd web && npm run test:e2e   # parcours complets, après « npm run build » dan
 Variables utiles : `TEST_DATABASE_URL`, `E2E_DATABASE_URL`, `CHROMIUM_PATH`.
 La base des parcours complets doit être migrée et contenir les catégories (`db:deploy` puis `db:seed`).
 
-## Mettre en ligne
+## Réserver l'accès à certaines personnes
+
+Mets leurs e-mails dans la variable `ALLOWED_EMAILS` de l'API, séparés par des virgules. Eux seuls peuvent alors
+s'inscrire et se connecter. Retirer un e-mail de la liste coupe son accès en 15 minutes au plus.
+
+## Mettre en ligne sur Render
+
+`render.yaml` décrit tout : le site et l'API dans un seul service (`deploy/start.mjs`), plus la base. Chaque envoi sur
+`main` met le site à jour une fois les tests GitHub réussis.
+
+La base gratuite de Render **expire 30 jours après sa création**. Passe-la sur une formule payante avant, ou change
+`DATABASE_URL` pour une base hébergée ailleurs.
+
+## Mettre en ligne ailleurs
 
 - `API_URL` est lue **au moment du build** du site.
 - Le site doit être servi en HTTPS, sinon le navigateur refuse le cookie de session.

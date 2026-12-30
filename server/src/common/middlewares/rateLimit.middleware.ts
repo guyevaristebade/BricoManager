@@ -1,8 +1,14 @@
 import { Request } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { env } from '@config/env';
 
+const clientIp = (req: Request) => {
+    const header = env.CLIENT_IP_HEADER && req.headers[env.CLIENT_IP_HEADER];
+    return ipKeyGenerator((typeof header === 'string' && header) || req.ip || 'inconnue');
+};
+
 const base = {
+    keyGenerator: clientIp,
     windowMs: 15 * 60 * 1000,
     standardHeaders: 'draft-8' as const,
     legacyHeaders: false,

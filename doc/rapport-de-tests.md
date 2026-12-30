@@ -4,11 +4,11 @@
 
 ## Résultat
 
-**128 tests sur 128 réussis.** Aucune faille connue dans les dépendances (`npm audit`).
+**132 tests sur 132 réussis.** Aucune faille connue dans les dépendances (`npm audit`).
 
 | Suite                 | Tests | Réussis | Conditions                                                        |
 | --------------------- | ----- | ------- | ----------------------------------------------------------------- |
-| API                   | 83    | 83      | Vraie base PostgreSQL 16, recréée à partir des migrations         |
+| API                   | 87    | 87      | Vraie base PostgreSQL 16, recréée à partir des migrations         |
 | Interface             | 23    | 23      | Composants et client API, navigateur simulé                       |
 | Parcours complets     | 22    | 22      | 11 parcours, en format ordinateur et mobile, dans Chrome          |
 

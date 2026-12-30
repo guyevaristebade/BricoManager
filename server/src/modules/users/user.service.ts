@@ -12,7 +12,10 @@ export const userService = {
     },
 
     updateMe: async (userId: string, { name, email, password }: UpdateUserInput) => {
-        if (email) await authService.requirePassword(userId, password!);
+        if (email) {
+            await authService.requirePassword(userId, password!);
+            authService.requireAllowed(email);
+        }
         try {
             return await userRepository.update(userId, { name, email });
         } catch (error) {

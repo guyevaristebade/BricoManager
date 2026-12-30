@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { badRequest, conflict, unauthorized } from '@common/errors/httpException';
+import { env } from '@config/env';
+import { badRequest, conflict, forbidden, unauthorized } from '@common/errors/httpException';
 import { createRefreshToken, hashRefreshToken, signAccessToken } from '@common/utils/tokens';
 import { ChangePasswordInput, LoginInput, RegisterInput } from './auth.dto';
 import { authRepository } from './auth.repository';
@@ -10,6 +11,12 @@ const ROTATION_GRACE = 10_000;
 const BCRYPT_COST = 12;
 // Comparée quand l'e-mail est inconnu, pour que la durée de réponse ne révèle pas qui a un compte.
 const DUMMY_HASH = bcrypt.hashSync(createRefreshToken(), BCRYPT_COST);
+
+// Verrou facultatif : seuls les comptes de ALLOWED_EMAILS peuvent s'inscrire et se connecter.
+const isAllowed = (email: string) => env.ALLOWED_EMAILS.length === 0 || env.ALLOWED_EMAILS.includes(email);
+const requireAllowed = (email: string) => {
+    if (!isAllowed(email)) throw forbidden('Cet atelier est privé : cette adresse n’est pas invitée');
+};
 
 const expiry = () => new Date(Date.now() + SESSION_DURATION);
 
@@ -27,6 +34,7 @@ const requirePassword = async (userId: string, password: string) => {
 
 export const authService = {
     register: async (data: RegisterInput) => {
+        requireAllowed(data.email);
         if (await authRepository.findByEmail(data.email)) throw conflict('Un compte existe déjà avec cet e-mail');
         const user = await authRepository.createUser({
             ...data,
@@ -39,6 +47,7 @@ export const authService = {
         const user = await authRepository.findByEmail(email);
         const valid = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
         if (!user || !valid) throw unauthorized('E-mail ou mot de passe incorrect');
+        requireAllowed(user.email);
         return openSession(user.id);
     },
 
@@ -47,6 +56,9 @@ export const authService = {
         const hash = hashRefreshToken(token);
         const session = await authRepository.findSession(hash);
         if (!session || session.expiresAt < new Date()) throw unauthorized();
+        // Retirer un compte de la liste ferme ses sessions, au plus tard après 15 minutes.
+        const user = await authRepository.findById(session.userId);
+        if (!user || !isAllowed(user.email)) throw unauthorized();
 
         if (session.tokenHash !== hash) {
             if (Date.now() - session.rotatedAt.getTime() < ROTATION_GRACE) {
@@ -80,4 +92,5 @@ export const authService = {
     },
 
     requirePassword,
+    requireAllowed,
 };

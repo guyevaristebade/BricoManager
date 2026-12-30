@@ -1,7 +1,8 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@config/db';
+import { env } from '@config/env';
 import { createApp } from '../src/app';
 import { createTool, createUser, PASSWORD } from './helpers';
 
@@ -89,8 +90,56 @@ describe('connexion', () => {
             .expect(401);
     });
 
+    it('utilise l’adresse IP donnée par l’hébergeur, pas celle que le visiteur invente', async () => {
+        env.CLIENT_IP_HEADER = 'cf-connecting-ip';
+        app = createApp();
+        const attempt = (fake: number, real: string) =>
+            post('/login', { email: `x${fake}@test.fr`, password: 'faux' })
+                .set('X-Forwarded-For', `9.9.9.${fake}`)
+                .set('CF-Connecting-IP', real);
+        for (let i = 0; i < 5; i++) await attempt(i, '1.1.1.1').expect(401);
+        await attempt(50, '1.1.1.1').expect(429);
+        await attempt(51, '2.2.2.2').expect(401);
+        env.CLIENT_IP_HEADER = undefined;
+    });
+
     it('ne compte pas les connexions réussies', async () => {
         for (let i = 0; i < 7; i++) await post('/login', { email: account.email, password: PASSWORD }).expect(200);
+    });
+});
+
+describe('atelier privé', () => {
+    beforeEach(() => {
+        env.ALLOWED_EMAILS = ['guy@test.fr', 'second@test.fr'];
+    });
+    afterEach(() => {
+        env.ALLOWED_EMAILS = [];
+    });
+
+    it('n’admet que les deux comptes invités', async () => {
+        await post('/register', { ...account, email: 'GUY@test.fr' }).expect(201);
+        await post('/register', { ...account, email: 'second@test.fr' }).expect(201);
+        await post('/register', { ...account, email: 'intrus@test.fr' }).expect(403);
+        expect(await prisma.user.count()).toBe(2);
+    });
+
+    it('bloque un compte retiré de la liste, même déjà connecté', async () => {
+        const cookie = cookieOf(await post('/register', account));
+        env.ALLOWED_EMAILS = ['second@test.fr'];
+        await post('/refresh', {}, cookie).expect(401);
+        await post('/login', { email: account.email, password: PASSWORD }).expect(403);
+        await post('/login', { email: account.email, password: 'faux' }).expect(401);
+    });
+
+    it('empêche de contourner la liste en changeant d’e-mail', async () => {
+        const { accessToken } = (await post('/register', account)).body.data;
+        const change = (email: string) =>
+            request(app)
+                .patch('/api/v1/users/me')
+                .set('Authorization', `Bearer ${accessToken}`)
+                .send({ email, password: PASSWORD });
+        await change('intrus@test.fr').expect(403);
+        await change('second@test.fr').expect(200);
     });
 });
 
