@@ -4,13 +4,13 @@
 
 ## Résultat
 
-**132 tests sur 132 réussis.** Aucune faille connue dans les dépendances (`npm audit`).
+**136 tests sur 136 réussis.** Aucune faille connue dans les dépendances (`npm audit`).
 
 | Suite                 | Tests | Réussis | Conditions                                                        |
 | --------------------- | ----- | ------- | ----------------------------------------------------------------- |
-| API                   | 87    | 87      | Vraie base PostgreSQL 16, recréée à partir des migrations         |
+| API                   | 89    | 89      | Vraie base PostgreSQL 16, recréée à partir des migrations         |
 | Interface             | 23    | 23      | Composants et client API, navigateur simulé                       |
-| Parcours complets     | 22    | 22      | 11 parcours, en format ordinateur et mobile, dans Chrome          |
+| Parcours complets     | 24    | 24      | 12 parcours, en format ordinateur et mobile, dans Chrome          |
 
 Les tests de l'API exécutent 98 % des lignes du serveur et 91 % des branches. Cela mesure le code parcouru, pas
 l'absence de bugs.
@@ -50,7 +50,7 @@ La correction de l'erreur 500 est un réglage de durée de connexion. Elle n'a p
 - **Comptes :** mots de passe hachés, réponse identique que l'e-mail existe ou non, blocage après 10 échecs par compte.
 - **Sessions :** jeton absent du stockage du navigateur, renouvelé à chaque usage ; sa réutilisation ferme tous les appareils.
 - **Cloisonnement :** aucun accès aux outils, projets, lieux, prêts et contacts d'un autre utilisateur.
-- **Photos :** stockées en base, 500 par compte, effacées avec le compte, contenu vérifié, métadonnées (dont la position GPS) retirées, 5 Mo maximum.
+- **Photos :** stockées en base, 500 par compte, effacées avec le compte, contenu vérifié, métadonnées (dont la position GPS) retirées, 4 Mo maximum.
 - **Pages :** un script injecté dans la page est bloqué.
 - **Données :** injection SQL sans effet, liens `javascript:` refusés, erreurs internes jamais affichées.
 

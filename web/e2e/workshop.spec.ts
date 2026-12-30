@@ -140,3 +140,33 @@ test('changer de mot de passe puis supprimer son compte', async ({ page }) => {
     await page.getByRole('button', { name: 'Tout supprimer' }).click();
     await expect(page).toHaveURL(/connexion/);
 });
+
+test('une photo de téléphone de plus de 5 Mo est réduite avant l’envoi', async ({ page }) => {
+    await register(page);
+    await addPlace(page, 'Garage');
+    // Grande image très détaillée, fabriquée dans le navigateur
+    const base64 = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 2400;
+        canvas.height = 1800;
+        const context = canvas.getContext('2d')!;
+        const pixels = context.createImageData(2400, 1800);
+        for (let i = 0; i < pixels.data.length; i++) pixels.data[i] = i % 4 === 3 ? 255 : Math.random() * 255;
+        context.putImageData(pixels, 0, 0);
+        return canvas.toDataURL('image/png').split(',')[1]!;
+    });
+    const buffer = Buffer.from(base64, 'base64');
+    expect(buffer.length).toBeGreaterThan(5 * 1024 * 1024);
+
+    await open(page, 'Outils');
+    await page.getByRole('button', { name: 'Ajouter un outil' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Nom').fill('Ponceuse');
+    await dialog.getByLabel('Catégorie').selectOption({ index: 1 });
+    await dialog.getByLabel('Photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer });
+    const sent = page.waitForRequest((request) => request.url().endsWith('/tools') && request.method() === 'POST');
+    await dialog.getByRole('button', { name: 'Ajouter l’outil' }).click();
+    const { requestBodySize } = await (await sent).sizes();
+    expect(requestBodySize).toBeLessThan(4 * 1024 * 1024);
+    await expect(page.locator('.tool-tile img')).toBeVisible();
+});

@@ -1,8 +1,8 @@
-import { createApp } from './app';
+import app from './app';
 import { prisma } from '@config/db';
 import { env } from '@config/env';
 
-const server = createApp().listen({ port: env.PORT, host: env.HOST }, () => {
+const server = app.listen({ port: env.PORT, host: env.HOST }, () => {
     console.log(`API BricoManager : http://localhost:${env.PORT}/api/v1`);
 });
 

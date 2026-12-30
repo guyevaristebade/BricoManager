@@ -1,0 +1,39 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "services": {
+        "api": {
+            "root": "server",
+            "framework": "express",
+            "entrypoint": "src/app.ts",
+            "installCommand": "npm ci",
+            "buildCommand": "npm run vercel-build"
+        },
+        "web": {
+            "root": "web",
+            "framework": "nextjs"
+        }
+    },
+    "rewrites": [
+        {
+            "source": "/api/v1/(.*)",
+            "destination": {
+                "service": "api"
+            }
+        },
+        {
+            "source": "/(.*)",
+            "destination": {
+                "service": "web"
+            }
+        }
+    ],
+    "regions": [
+        "cdg1"
+    ],
+    "git": {
+        "deploymentEnabled": {
+            "*": false,
+            "main": true
+        }
+    }
+}

@@ -7,7 +7,7 @@ const FORMATS = ['jpeg', 'png', 'webp'];
 
 const parse = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 30, fieldSize: 20 * 1024 },
+    limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 30, fieldSize: 20 * 1024 },
 }).single('image');
 
 // Le type annoncé par le navigateur ne prouve rien : on décode l'image et on la réécrit en WebP.

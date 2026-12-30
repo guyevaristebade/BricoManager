@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@config/db';
 import { env } from '@config/env';
-import { createApp } from '../src/app';
+import { createApp } from '../src/createApp';
 import { createTool, createUser, PASSWORD } from './helpers';
 
 const account = { email: 'guy@test.fr', name: 'Guy', password: PASSWORD };
@@ -101,6 +101,22 @@ describe('connexion', () => {
         await attempt(50, '1.1.1.1').expect(429);
         await attempt(51, '2.2.2.2').expect(401);
         env.CLIENT_IP_HEADER = undefined;
+    });
+
+    it('garde le compte des échecs si l’API redémarre, et le remet à zéro après 15 minutes', async () => {
+        const wrong = () => post('/login', { email: account.email, password: 'faux' });
+        for (let i = 0; i < 5; i++) await wrong().expect(401);
+        app = createApp();
+        await wrong().expect(429);
+        await prisma.rateLimit.updateMany({ data: { resetAt: Date.now() - 1 } });
+        await wrong().expect(401);
+    });
+
+    it('compte toutes les tentatives simultanées', async () => {
+        const results = await Promise.all(
+            Array.from({ length: 12 }, () => post('/login', { email: account.email, password: 'faux' }))
+        );
+        expect(results.filter((res) => res.status === 401)).toHaveLength(5);
     });
 
     it('ne compte pas les connexions réussies', async () => {

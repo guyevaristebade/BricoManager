@@ -19,7 +19,7 @@ Ouvre ensuite http://localhost:3000.
 
 ## Lancer sans Docker
 
-Il faut Node 20.19 ou plus et PostgreSQL.
+Il faut Node 22 et PostgreSQL.
 
 ```bash
 # API, sur le port 3001
@@ -46,7 +46,7 @@ Les photos sont stockées dans PostgreSQL, table `Image`. Aucun service externe 
 
 - Chaque photo est convertie en WebP : 1200 px au maximum, plus une miniature de 480 px pour les listes.
 - Le navigateur la garde un an : la base n'est lue qu'au premier affichage.
-- Une sauvegarde de la base contient aussi les photos. Compte 100 à 200 Ko par photo, avec 500 photos par compte.
+- Une sauvegarde de la base contient aussi les photos. Compte moins de 200 Ko par photo en général, avec 500 photos par compte.
 - Au-delà de quelques Go, un stockage objet (S3, R2) devient plus économique. Seul
   `server/src/common/services/image.service.ts` serait à changer.
 
@@ -72,13 +72,27 @@ La base des parcours complets doit être migrée et contenir les catégories (`d
 Mets leurs e-mails dans la variable `ALLOWED_EMAILS` de l'API, séparés par des virgules. Eux seuls peuvent alors
 s'inscrire et se connecter. Retirer un e-mail de la liste coupe son accès en 15 minutes au plus.
 
+## Mettre en ligne gratuitement : Vercel et Prisma Postgres
+
+`vercel.json` place le site et l'API dans un seul projet Vercel, à la même adresse. La base est chez Prisma Postgres.
+Chaque envoi sur `main` applique les migrations et met le site à jour.
+
+Variables du projet Vercel :
+
+| Variable              | Valeur                                                    |
+| --------------------- | --------------------------------------------------------- |
+| `DATABASE_URL`        | Ajoutée par Vercel quand on relie la base au projet       |
+| `ACCESS_TOKEN_SECRET` | 32 caractères aléatoires ou plus                          |
+| `ALLOWED_EMAILS`      | Comptes admis, séparés par des virgules                   |
+| `CLIENT_IP_HEADER`    | `x-real-ip`                                               |
+
+Vercel refuse les envois de plus de 4,5 Mo : le navigateur réduit donc les grandes photos avant de les envoyer.
+La formule gratuite de Vercel est réservée à un usage personnel, non commercial.
+
 ## Mettre en ligne sur Render
 
-`render.yaml` décrit tout : le site et l'API dans un seul service (`deploy/start.mjs`), plus la base. Chaque envoi sur
-`main` met le site à jour une fois les tests GitHub réussis.
-
-La base gratuite de Render **expire 30 jours après sa création**. Passe-la sur une formule payante avant, ou change
-`DATABASE_URL` pour une base hébergée ailleurs.
+`render.yaml` place le site et l'API dans un seul service (`deploy/start.mjs`), plus la base. La base gratuite de Render
+**expire 30 jours après sa création**.
 
 ## Mettre en ligne ailleurs
 

@@ -176,10 +176,10 @@ describe('photos', () => {
         expect((await send(svg, 'a.png', 'image/png')).status).toBe(400);
     });
 
-    it('refuse un fichier de plus de 5 Mo', async () => {
-        const res = await send(Buffer.alloc(5 * 1024 * 1024 + 1), 'a.png', 'image/png');
+    it('refuse un fichier de plus de 4 Mo', async () => {
+        const res = await send(Buffer.alloc(4 * 1024 * 1024 + 1), 'a.png', 'image/png');
         expect(res.status).toBe(400);
-        expect(res.body.message).toContain('5 Mo');
+        expect(res.body.message).toContain('4 Mo');
     });
 });
 

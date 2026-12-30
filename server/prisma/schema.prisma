@@ -57,6 +57,15 @@ model Session {
   @@index([userId])
 }
 
+// Tentatives de connexion ratées. En base, car l'hébergeur peut lancer plusieurs copies de l'API ou les arrêter.
+model RateLimit {
+  key     String @id
+  hits    Int
+  resetAt BigInt // millisecondes depuis 1970
+
+  @@index([resetAt])
+}
+
 // ---------------------------------------------------------------- Projets
 
 model Project {

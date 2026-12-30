@@ -10,7 +10,8 @@ export const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
 const ROTATION_GRACE = 10_000;
 const BCRYPT_COST = 12;
 // Comparée quand l'e-mail est inconnu, pour que la durée de réponse ne révèle pas qui a un compte.
-const DUMMY_HASH = bcrypt.hashSync(createRefreshToken(), BCRYPT_COST);
+// Empreinte d'un mot de passe aléatoire que personne ne connaît, au même coût que les vraies.
+const DUMMY_HASH = '$2b$12$EI3rpYp691Mfzl6Tk4SJNe9dYa1Eyewy2b8khokakAtN3EPASJ2zy';
 
 // Verrou facultatif : seuls les comptes de ALLOWED_EMAILS peuvent s'inscrire et se connecter.
 const isAllowed = (email: string) => env.ALLOWED_EMAILS.length === 0 || env.ALLOWED_EMAILS.includes(email);

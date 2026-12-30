@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { Confirm, Dialog } from '@/components/Dialog';
-import { Field, Form, PhotoField, Select, TextArea, withoutEmptyPhoto } from '@/components/Form';
+import { Field, Form, PhotoField, Select, TextArea } from '@/components/Form';
 import { Empty, Loaded, Page } from '@/components/Page';
 import { useToast } from '@/components/Toast';
 import { ToolTile } from '@/components/ToolTile';
 import { api } from '@/lib/api';
 import { dueLabel, fullName, formatPrice, plural, toolStatusLabel } from '@/lib/format';
 import type { Category, Location, Tool, ToolStatus } from '@/lib/types';
+import { preparePhoto } from '@/lib/photo';
 import { useApi } from '@/lib/useApi';
 
 type Modal = { kind: 'new' } | { kind: 'view' | 'edit' | 'delete'; tool: Tool } | null;
@@ -196,7 +197,7 @@ function ToolForm({
         <Form
             submitLabel={tool ? 'Enregistrer' : 'Ajouter l’outil'}
             onSubmit={async (data) => {
-                await api(tool ? `/tools/${tool.id}` : '/tools', tool ? 'PATCH' : 'POST', withoutEmptyPhoto(data));
+                await api(tool ? `/tools/${tool.id}` : '/tools', tool ? 'PATCH' : 'POST', await preparePhoto(data));
                 await onDone(tool ? 'Outil modifié' : 'Outil ajouté');
             }}
         >

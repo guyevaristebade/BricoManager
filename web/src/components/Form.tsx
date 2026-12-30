@@ -128,7 +128,7 @@ export function PhotoField({ current }: { current?: string | null }) {
     const { error, control } = useField('image');
     const image = preview ?? current;
     return (
-        <Wrapper label="Photo" hint="JPEG, PNG ou WebP, 5 Mo maximum" error={error} id={control.id}>
+        <Wrapper label="Photo" hint="JPEG, PNG ou WebP" error={error} id={control.id}>
             <div className="photo-field">
                 {image && <img src={image} alt="Aperçu" />}
                 <input
@@ -145,10 +145,3 @@ export function PhotoField({ current }: { current?: string | null }) {
         </Wrapper>
     );
 }
-
-// Un champ photo laissé vide envoie un fichier de 0 octet : on le retire.
-export const withoutEmptyPhoto = (data: FormData) => {
-    const image = data.get('image');
-    if (image instanceof File && image.size === 0) data.delete('image');
-    return data;
-};

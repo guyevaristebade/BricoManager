@@ -23,7 +23,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     if (err instanceof HttpException) return void sendError(res, err.status, err.message);
     if (err instanceof jwt.JsonWebTokenError) return void sendError(res, 401, 'Session expirée');
     if (err instanceof MulterError) {
-        const message = err.code === 'LIMIT_FILE_SIZE' ? 'La photo dépasse 5 Mo' : 'Envoi de fichier invalide';
+        const message = err.code === 'LIMIT_FILE_SIZE' ? 'La photo dépasse 4 Mo' : 'Envoi de fichier invalide';
         return void sendError(res, 400, message);
     }
     if (err instanceof Prisma.PrismaClientKnownRequestError && PRISMA_ERRORS[err.code]) {

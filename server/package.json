@@ -6,12 +6,13 @@
     "author": "Guy BADE",
     "license": "ISC",
     "engines": {
-        "node": ">=20.19"
+        "node": "22.x"
     },
     "scripts": {
         "dev": "tsx watch src/server.ts",
         "build": "prisma generate && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
         "start": "node dist/server.js",
+        "vercel-build": "npm run build && prisma migrate deploy && npm run db:seed",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
         "test:watch": "vitest",

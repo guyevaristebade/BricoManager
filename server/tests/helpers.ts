@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import sharp from 'sharp';
 import request from 'supertest';
-import { createApp } from '../src/app';
+import { createApp } from '../src/createApp';
 import { prisma } from '@config/db';
 import { signAccessToken } from '@common/utils/tokens';
 

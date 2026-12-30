@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { Confirm, Dialog } from '@/components/Dialog';
-import { Field, Form, PhotoField, withoutEmptyPhoto } from '@/components/Form';
+import { Field, Form, PhotoField } from '@/components/Form';
 import { Empty, Loaded, Page } from '@/components/Page';
 import { useToast } from '@/components/Toast';
 import { api } from '@/lib/api';
 import { plural, thumbnail } from '@/lib/format';
 import type { Location } from '@/lib/types';
+import { preparePhoto } from '@/lib/photo';
 import { useApi } from '@/lib/useApi';
 
 type Modal = { kind: 'form'; location?: Location } | { kind: 'delete'; location: Location } | null;
@@ -77,7 +78,7 @@ export default function LocationsPage() {
                             await api(
                                 location ? `/locations/${location.id}` : '/locations',
                                 location ? 'PATCH' : 'POST',
-                                withoutEmptyPhoto(data)
+                                await preparePhoto(data)
                             );
                             await done(location ? 'Lieu modifié' : 'Lieu ajouté');
                         }}

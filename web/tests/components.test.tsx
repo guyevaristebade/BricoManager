@@ -1,10 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Field, Form, withoutEmptyPhoto } from '@/components/Form';
+import { Field, Form } from '@/components/Form';
 import { Tape } from '@/components/Tape';
 import { ToolTile } from '@/components/ToolTile';
 import { ApiError } from '@/lib/api';
+import { preparePhoto } from '@/lib/photo';
 import type { Tool } from '@/lib/types';
 
 afterEach(cleanup);
@@ -55,12 +56,16 @@ describe('formulaire', () => {
         expect(onSubmit).toHaveBeenCalledOnce();
     });
 
-    it('retire une photo non choisie', () => {
-        const data = new FormData();
-        data.set('image', new File([], ''));
-        expect(withoutEmptyPhoto(data).has('image')).toBe(false);
-        data.set('image', new File(['x'], 'a.png'));
-        expect(withoutEmptyPhoto(data).has('image')).toBe(true);
+    it('retire une photo non choisie et refuse une photo lourde illisible', async () => {
+        const withImage = (image: File) => {
+            const data = new FormData();
+            data.set('image', image);
+            return data;
+        };
+        expect((await preparePhoto(withImage(new File([], '')))).has('image')).toBe(false);
+        expect((await preparePhoto(withImage(new File(['x'], 'a.png')))).has('image')).toBe(true);
+        const heavy = new File([new Uint8Array(5 * 1024 * 1024)], 'a.png');
+        await expect(preparePhoto(withImage(heavy))).rejects.toMatchObject({ fields: [{ path: 'image' }] });
     });
 });
 

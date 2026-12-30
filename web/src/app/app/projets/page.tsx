@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { Confirm, Dialog } from '@/components/Dialog';
-import { Field, Form, PhotoField, Select, TextArea, withoutEmptyPhoto } from '@/components/Form';
+import { Field, Form, PhotoField, Select, TextArea } from '@/components/Form';
 import { Empty, Loaded, Page } from '@/components/Page';
 import { Tape } from '@/components/Tape';
 import { useToast } from '@/components/Toast';
 import { api } from '@/lib/api';
 import { formatDate, formatPrice, plural, projectStatusLabel, thumbnail, toolStatusLabel } from '@/lib/format';
 import type { Project, Tool } from '@/lib/types';
+import { preparePhoto } from '@/lib/photo';
 import { useApi } from '@/lib/useApi';
 
 type Modal = { kind: 'form'; project?: Project } | { kind: 'tools' | 'delete'; project: Project } | null;
@@ -139,7 +140,7 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: (message:
                 await api(
                     project ? `/projects/${project.id}` : '/projects',
                     project ? 'PATCH' : 'POST',
-                    withoutEmptyPhoto(data)
+                    await preparePhoto(data)
                 );
                 await onDone(project ? 'Projet modifié' : 'Projet créé');
             }}

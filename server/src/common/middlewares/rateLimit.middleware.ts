@@ -1,6 +1,7 @@
 import { Request } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { env } from '@config/env';
+import { DatabaseStore } from '@common/services/rateLimit.store';
 
 const clientIp = (req: Request) => {
     const header = env.CLIENT_IP_HEADER && req.headers[env.CLIENT_IP_HEADER];
@@ -26,16 +27,17 @@ export const createGlobalLimiter = () =>
     rateLimit({ ...base, limit: env.RATE_LIMIT, message: body('Trop de requêtes. Réessaie dans quelques minutes.') });
 
 // Seuls les échecs comptent : une personne qui se connecte normalement n'est jamais bloquée.
-const createFailureLimiter = (keyGenerator?: (req: Request) => string) =>
+const createFailureLimiter = (prefix: string, keyGenerator = clientIp) =>
     rateLimit({
         ...base,
         limit: env.AUTH_RATE_LIMIT,
         skipSuccessfulRequests: true,
         message: body('Trop de tentatives. Réessaie dans 15 minutes.'),
-        ...(keyGenerator && { keyGenerator }),
+        keyGenerator,
+        store: new DatabaseStore(prefix),
     });
 
-export const createIpLimiter = () => createFailureLimiter();
+export const createIpLimiter = () => createFailureLimiter('ip:');
 // L'adresse IP peut être falsifiée (X-Forwarded-For) : on compte aussi les échecs par compte visé.
-export const createEmailLimiter = () => createFailureLimiter((req) => `email:${req.body.email}`);
-export const createUserLimiter = () => createFailureLimiter((req) => `user:${req.user!.id}`);
+export const createEmailLimiter = () => createFailureLimiter('email:', (req) => req.body.email);
+export const createUserLimiter = () => createFailureLimiter('user:', (req) => req.user!.id);
