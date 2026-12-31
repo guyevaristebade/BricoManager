@@ -54,6 +54,6 @@ jobs:
               working-directory: web
               run: npm run test:windows
 
-            - uses: actions/upload-artifact@v4
+            - name: Montrer l'état des pages en cas d'échec
               if: failure()
-              with: { name: echecs, path: web/test-results }
+              run: cat web/test-results/*/error-context.md
