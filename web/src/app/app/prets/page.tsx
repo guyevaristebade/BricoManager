@@ -171,7 +171,9 @@ export default function LoansPage() {
 
             {modal?.kind === 'lend' && (
                 <Dialog title="Prêter un outil" onClose={close}>
-                    <LendForm people={people.data ?? []} onPersonAdded={people.reload} onDone={done} />
+                    <Loaded error={people.error} ready={Boolean(people.data)} retry={people.reload}>
+                        <LendForm people={people.data ?? []} onPersonAdded={people.reload} onDone={done} />
+                    </Loaded>
                 </Dialog>
             )}
             {modal?.kind === 'person' && (

@@ -51,9 +51,16 @@ test.beforeEach(() => {
     running = [];
 });
 test.afterEach(async () => {
+    // Fermer la fenêtre arrête l'app ; la forcer laisserait ses processus écrire encore un instant.
+    await browser
+        ?.contexts()[0]
+        ?.pages()[0]
+        ?.close()
+        .catch(() => {});
     for (const child of running) {
-        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+        const timer = setTimeout(() => child.kill('SIGKILL'), 10_000);
         await exited(child);
+        clearTimeout(timer);
     }
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });

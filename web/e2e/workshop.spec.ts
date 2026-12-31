@@ -193,3 +193,14 @@ test('télécharger une copie puis la récupérer', async ({ page }) => {
     const photo = page.locator('.tool-tile img');
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
+
+test('sur une connexion lente, le formulaire attend la liste des lieux', async ({ page }) => {
+    await register(page);
+    await addPlace(page, 'Garage');
+    await page.route('**/api/v1/locations', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+    });
+    await addTool(page, 'Marteau');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Garage' })).toBeVisible();
+});

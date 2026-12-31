@@ -121,12 +121,19 @@ export default function ToolsPage() {
             )}
             {(modal?.kind === 'new' || modal?.kind === 'edit') && (
                 <Dialog title={modal.kind === 'new' ? 'Ajouter un outil' : 'Modifier l’outil'} onClose={close}>
-                    <ToolForm
-                        tool={modal.kind === 'edit' ? modal.tool : undefined}
-                        locations={locations.data ?? []}
-                        categories={categories.data ?? []}
-                        onDone={done}
-                    />
+                    {/* Le lieu proposé dépend de la liste : le formulaire attend qu'elle soit arrivée. */}
+                    <Loaded
+                        error={locations.error ?? categories.error}
+                        ready={Boolean(locations.data && categories.data)}
+                        retry={() => void Promise.all([locations.reload(), categories.reload()])}
+                    >
+                        <ToolForm
+                            tool={modal.kind === 'edit' ? modal.tool : undefined}
+                            locations={locations.data ?? []}
+                            categories={categories.data ?? []}
+                            onDone={done}
+                        />
+                    </Loaded>
                 </Dialog>
             )}
             {modal?.kind === 'delete' && (
