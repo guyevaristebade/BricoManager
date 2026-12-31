@@ -26,5 +26,27 @@ export const useApi = <T>(path: string) => {
         };
     }, [path]);
 
+    // En revenant sur l'app, on retrouve ce qui a été ajouté depuis l'autre appareil.
+    useEffect(() => {
+        let last = Date.now();
+        let active = true;
+        const refresh = () => {
+            if (document.visibilityState !== 'visible' || Date.now() - last < 3000) return;
+            last = Date.now();
+            // Sans réseau, on garde ce qui est déjà affiché.
+            api<T>(path).then(
+                (value) => active && setData(value),
+                () => {}
+            );
+        };
+        window.addEventListener('focus', refresh);
+        document.addEventListener('visibilitychange', refresh);
+        return () => {
+            active = false;
+            window.removeEventListener('focus', refresh);
+            document.removeEventListener('visibilitychange', refresh);
+        };
+    }, [path]);
+
     return { data, error, reload };
 };

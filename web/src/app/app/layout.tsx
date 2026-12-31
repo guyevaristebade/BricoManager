@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { DailyBackup } from '@/components/DailyBackup';
 import { Logo } from '@/components/Logo';
 import { useSession } from '@/lib/session';
 
@@ -24,7 +25,7 @@ const links: [string, string, keyof typeof icons][] = [
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-    const { status, restore } = useSession();
+    const { status, user, restore } = useSession();
     const router = useRouter();
     const pathname = usePathname();
 
@@ -42,10 +43,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </button>
             </main>
         );
-    if (status !== 'user') return <p className="loading">Ouverture de l’atelier…</p>;
+    if (status !== 'user' || !user) return <p className="loading">Ouverture de l’atelier…</p>;
 
     return (
         <div className="shell">
+            <DailyBackup name={user.name} />
             <nav className="nav" aria-label="Navigation principale">
                 <Logo href="/app" />
                 <ul>

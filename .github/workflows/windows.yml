@@ -1,0 +1,59 @@
+name: App Windows
+on:
+    push:
+        branches: [main, application-windows]
+        paths: ['desktop/**', 'web/**', 'server/**', '.github/workflows/windows.yml']
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    installateur:
+        runs-on: windows-latest
+        timeout-minutes: 40
+        defaults: { run: { shell: bash } }
+        env:
+            DATABASE_URL: postgresql://postgres:root@localhost:5432/bricomanager_e2e
+            E2E_DATABASE_URL: postgresql://postgres:root@localhost:5432/bricomanager_e2e
+            ACCESS_TOKEN_SECRET: secret-de-test-de-plus-de-32-caracteres
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with: { node-version: 22 }
+
+            - name: Fabriquer l'installateur
+              working-directory: desktop
+              run: |
+                  npm ci
+                  mkdir -p icons && cp ../web/public/icon-512.png icons/icon.png
+                  npm run dist
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: BricoManager-Setup
+                  path: desktop/dist/BricoManager-Setup.exe
+                  if-no-files-found: error
+
+            - name: Préparer un site de test
+              run: |
+                  powershell -Command "Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service"
+                  cd server && npm ci && npm run build && npx prisma migrate deploy && npm run db:seed
+                  cd ../web && npm ci && npm run build && npx playwright install chromium
+
+            - name: Installer l'app comme un utilisateur
+              shell: pwsh
+              run: |
+                  Start-Process desktop/dist/BricoManager-Setup.exe -ArgumentList '/S' -Wait
+                  $exe = "$env:LOCALAPPDATA/Programs/bricomanager/BricoManager.exe"
+                  if (!(Test-Path $exe)) { Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Depth 1; throw 'App introuvable' }
+                  if (!(Test-Path ([Environment]::GetFolderPath('Desktop') + '/BricoManager.lnk'))) { throw 'Raccourci absent' }
+                  "APP_EXE=$exe" >> $env:GITHUB_ENV
+
+            - name: Tester l'app installée
+              working-directory: web
+              run: npm run test:windows
+
+            - uses: actions/upload-artifact@v4
+              if: failure()
+              with: { name: echecs, path: web/test-results }

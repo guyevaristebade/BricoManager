@@ -5,7 +5,8 @@ import { createRefreshToken, hashRefreshToken, signAccessToken } from '@common/u
 import { ChangePasswordInput, LoginInput, RegisterInput } from './auth.dto';
 import { authRepository } from './auth.repository';
 
-export const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
+// Repart à zéro à chaque ouverture de l'app.
+export const SESSION_DURATION = 30 * 24 * 60 * 60 * 1000;
 // Deux onglets peuvent renouveler le même jeton en même temps : ce n'est pas un vol.
 const ROTATION_GRACE = 10_000;
 const BCRYPT_COST = 12;

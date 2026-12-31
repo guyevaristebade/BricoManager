@@ -12,7 +12,8 @@
         "typecheck": "next typegen && tsc --noEmit",
         "test": "vitest run",
         "test:e2e": "playwright test",
-        "format": "prettier --write \"{src,tests,e2e}/**/*.{ts,tsx,css}\""
+        "test:windows": "playwright test --config playwright.windows.config.ts",
+        "format": "prettier --write \"{src,tests,e2e,e2e-windows}/**/*.{ts,tsx,css}\""
     },
     "dependencies": {
         "@fontsource-variable/bricolage-grotesque": "^6.0.2",

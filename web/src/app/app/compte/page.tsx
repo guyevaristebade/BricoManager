@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BackupSection } from '@/components/BackupSection';
 import { Confirm, Dialog } from '@/components/Dialog';
 import { Field, Form } from '@/components/Form';
 import { Loaded, Page } from '@/components/Page';
@@ -99,6 +100,7 @@ export default function AccountPage() {
                         />
                     </Form>
                 </section>
+                <BackupSection />
                 {user.role === 'ADMIN' && <Categories />}
                 <section>
                     <h2>Supprimer mon compte</h2>

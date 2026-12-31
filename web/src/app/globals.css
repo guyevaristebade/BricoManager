@@ -139,6 +139,13 @@ a {
 .button-danger:hover {
     background: #8f0f0b;
 }
+.file-button {
+    cursor: pointer;
+}
+.file-button:focus-within {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
 .button-plain {
     min-height: 44px;
     padding: 0 0.35rem;
@@ -523,6 +530,7 @@ input[type='range'] {
 }
 .form-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
     gap: 1rem;

@@ -1,0 +1,61 @@
+{
+    "name": "bricomanager",
+    "productName": "BricoManager",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Range tes outils, suis tes projets et retrouve ce que tu as prêté",
+    "author": "Guy BADE",
+    "license": "ISC",
+    "main": "src/main.cjs",
+    "scripts": {
+        "start": "electron .",
+        "dist": "electron-builder --win --publish never"
+    },
+    "build": {
+        "appId": "fr.bricomanager.app",
+        "productName": "BricoManager",
+        "electronLanguages": [
+            "fr"
+        ],
+        "files": [
+            "src/**/*",
+            "adresse.json"
+        ],
+        "directories": {
+            "output": "dist",
+            "buildResources": "icons"
+        },
+        "electronFuses": {
+            "runAsNode": false,
+            "enableNodeOptionsEnvironmentVariable": false,
+            "enableNodeCliInspectArguments": false,
+            "enableEmbeddedAsarIntegrityValidation": true,
+            "onlyLoadAppFromAsar": true
+        },
+        "win": {
+            "target": [
+                {
+                    "target": "nsis",
+                    "arch": [
+                        "x64"
+                    ]
+                }
+            ],
+            "icon": "icons/icon.png"
+        },
+        "nsis": {
+            "oneClick": true,
+            "perMachine": false,
+            "createDesktopShortcut": "always",
+            "runAfterFinish": true,
+            "installerLanguages": [
+                "fr_FR"
+            ],
+            "artifactName": "BricoManager-Setup.${ext}"
+        }
+    },
+    "devDependencies": {
+        "electron": "^45.8.3",
+        "electron-builder": "^26.18.0"
+    }
+}

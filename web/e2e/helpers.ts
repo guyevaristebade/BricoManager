@@ -3,8 +3,8 @@ import { expect, type Page } from '@playwright/test';
 export const PASSWORD = 'Marteau2026';
 export const newEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.fr`;
 
-export const register = async (page: Page, email = newEmail()) => {
-    await page.goto('/inscription');
+export const register = async (page: Page, email = newEmail(), site = '') => {
+    await page.goto(`${site}/inscription`);
     await page.getByLabel('Prénom').fill('Guy');
     await page.getByLabel('E-mail').fill(email);
     await page.getByLabel('Mot de passe').fill(PASSWORD);

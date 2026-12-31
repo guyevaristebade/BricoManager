@@ -170,3 +170,26 @@ test('une photo de téléphone de plus de 5 Mo est réduite avant l’envoi', as
     expect(requestBodySize).toBeLessThan(4 * 1024 * 1024);
     await expect(page.locator('.tool-tile img')).toBeVisible();
 });
+
+test('télécharger une copie puis la récupérer', async ({ page }) => {
+    await register(page);
+    await addPlace(page, 'Garage');
+    await addTool(page, 'Perceuse', '../server/assets/tools/Perceuse-visseuse-sans-fil.webp');
+    await open(page, 'Compte');
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'Télécharger une copie' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^BricoManager \d{4}-\d{2}-\d{2}\.bricomanager$/);
+    const file = await download.path();
+
+    await addTool(page, 'Ajouté après');
+    await open(page, 'Compte');
+    await page.getByLabel('Récupérer une copie').setInputFiles(file);
+    await page.getByRole('button', { name: 'Remplacer' }).click();
+    await expect(page.getByText('Copie récupérée')).toBeVisible();
+    await open(page, 'Outils');
+    await expect(page.locator('.tool-tile')).toHaveCount(1);
+    const photo = page.locator('.tool-tile img');
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+});

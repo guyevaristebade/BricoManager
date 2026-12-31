@@ -8,6 +8,7 @@ import { ToastProvider } from '@/components/Toast';
 export const metadata: Metadata = {
     title: { default: 'BricoManager : chaque outil a sa place', template: '%s, BricoManager' },
     description: 'Range tes outils, suis tes projets de bricolage et retrouve ce que tu as prêté.',
+    appleWebApp: { capable: true, title: 'BricoManager' },
 };
 export const viewport: Viewport = { themeColor: '#ff6b1a' };
 

@@ -10,8 +10,10 @@ export interface StoredImage {
 // Une photo pèse une centaine de Ko : ce plafond borne la place qu'un seul compte peut prendre.
 export const MAX_IMAGES = 500;
 
-const save = async (userId: string, data: Buffer): Promise<StoredImage> => {
-    if ((await prisma.image.count({ where: { userId } })) >= MAX_IMAGES) {
+export const imageUrl = (id: string) => `/api/v1/images/${id}`;
+
+const save = async (userId: string, data: Buffer, margin = 1): Promise<StoredImage> => {
+    if ((await prisma.image.count({ where: { userId } })) >= MAX_IMAGES * margin) {
         throw conflict(`Tu as atteint la limite de ${MAX_IMAGES} photos`);
     }
     const thumbnail = await sharp(data)
@@ -22,7 +24,7 @@ const save = async (userId: string, data: Buffer): Promise<StoredImage> => {
         data: { userId, data: new Uint8Array(data), thumbnail: new Uint8Array(thumbnail) },
         select: { id: true },
     });
-    return { url: `/api/v1/images/${id}`, publicId: id };
+    return { url: imageUrl(id), publicId: id };
 };
 
 // Une image orpheline est sans gravité : son échec ne doit pas annuler l'action de l'utilisateur.
@@ -66,4 +68,4 @@ const find = async (id: string, small: boolean) => {
     return image?.data;
 };
 
-export const imageService = { find, remove, swap };
+export const imageService = { find, remove, save, swap };

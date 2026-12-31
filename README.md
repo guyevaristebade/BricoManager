@@ -17,6 +17,16 @@ docker compose up --build
 
 Ouvre ensuite http://localhost:3000.
 
+## App Windows et téléphone
+
+Le site et l'app Windows partagent la même base en ligne : ce qui est ajouté sur l'un apparaît sur l'autre.
+
+- **Téléphone** : ouvrir le site, puis « Ajouter à l'écran d'accueil ».
+- **Windows** : `desktop/` contient une petite app (Electron) qui affiche le site dans sa propre fenêtre et garde chaque jour une copie complète, photos comprises, dans Documents, dossier « BricoManager ». Les 14 dernières sont conservées.
+- L'adresse du site est dans `desktop/adresse.json`. Si elle change, il faut refaire l'installateur ; les autres mises à jour du site arrivent toutes seules.
+- L'installateur est fabriqué, installé et testé sur un vrai Windows par `.github/workflows/windows.yml`. Le fichier `BricoManager-Setup.exe` se trouve dans les résultats du workflow.
+- Une copie `.bricomanager` se récupère depuis la page Compte, y compris sur un autre hébergement : c'est aussi le moyen de déménager.
+
 ## Lancer sans Docker
 
 Il faut Node 22 et PostgreSQL.

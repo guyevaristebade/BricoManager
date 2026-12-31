@@ -9,6 +9,7 @@ import { errorHandler } from '@common/middlewares/error.middleware';
 import { createGlobalLimiter, createImageLimiter } from '@common/middlewares/rateLimit.middleware';
 import { sendError, sendSuccess } from '@common/utils/apiResponse';
 import { createAuthRouter } from '@modules/auth/auth.route';
+import { backupRouter } from '@modules/backup/backup.route';
 import { categoryRouter } from '@modules/categories/category.route';
 import { imageRouter } from '@modules/images/image.route';
 import { borrowerRouter, loanRouter } from '@modules/loans/loan.route';
@@ -33,11 +34,14 @@ export const createApp = () => {
     // Compteur à part : une page pleine de photos ne doit pas bloquer le reste.
     api.use('/images', createImageLimiter(), imageRouter);
 
-    api.use(createGlobalLimiter());
     api.use((_req, res, next) => {
         res.set('Cache-Control', 'no-store');
         next();
     });
+    // Compteur à part aussi : récupérer une sauvegarde renvoie chaque photo.
+    api.use('/backup', createImageLimiter(), authenticated, backupRouter);
+
+    api.use(createGlobalLimiter());
     api.use(express.json({ limit: '100kb' }));
     api.use('/auth', cookieParser(), createAuthRouter());
 
