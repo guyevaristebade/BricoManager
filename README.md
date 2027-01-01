@@ -24,7 +24,7 @@ Le site et l'app Windows partagent la même base en ligne : ce qui est ajouté s
 - **Téléphone** : ouvrir le site, puis « Ajouter à l'écran d'accueil ».
 - **Windows** : `desktop/` contient une petite app (Electron) qui affiche le site dans sa propre fenêtre et garde chaque jour une copie complète, photos comprises, dans Documents, dossier « BricoManager ». Les 14 dernières sont conservées.
 - L'adresse du site est dans `desktop/adresse.json`. Si elle change, il faut refaire l'installateur ; les autres mises à jour du site arrivent toutes seules.
-- L'installateur est fabriqué, installé et testé sur un vrai Windows par `.github/workflows/windows.yml`. Le fichier `BricoManager-Setup.exe` se trouve dans les résultats du workflow.
+- L'installateur est fabriqué, installé et testé sur un vrai Windows par `.github/workflows/windows.yml`. Un tag comme `v1.0.1` publie le fichier, une fois les tests réussis, à cette adresse fixe : https://github.com/guyevaristebade/BricoManager/releases/latest/download/BricoManager-Setup.exe
 - Une copie `.bricomanager` se récupère depuis la page Compte, y compris sur un autre hébergement : c'est aussi le moyen de déménager.
 
 ## Lancer sans Docker
