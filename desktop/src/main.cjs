@@ -59,14 +59,43 @@ const editMenu = (_event, { isEditable, selectionText }) => {
     ]).popup();
 };
 
+const mac = process.platform === 'darwin';
 const menu = Menu.buildFromTemplate([
+    // Sur Mac, le premier menu porte le nom de l'app.
+    ...(mac
+        ? [
+              {
+                  label: 'BricoManager',
+                  submenu: [
+                      { role: 'about', label: 'À propos de BricoManager' },
+                      { type: 'separator' },
+                      { role: 'hide', label: 'Masquer BricoManager' },
+                      { role: 'hideOthers', label: 'Masquer les autres' },
+                      { type: 'separator' },
+                      { role: 'quit', label: 'Quitter BricoManager' },
+                  ],
+              },
+          ]
+        : []),
     {
         label: 'Fichier',
         submenu: [
-            { label: 'Actualiser', accelerator: 'F5', click: () => window?.loadURL(start).catch(() => {}) },
+            { label: 'Actualiser', accelerator: mac ? 'Cmd+R' : 'F5', click: () => window?.loadURL(start).catch(() => {}) },
             { label: 'Ouvrir le dossier des copies', click: openBackups },
+            ...(mac ? [] : [{ type: 'separator' }, { role: 'quit', label: 'Quitter' }]),
+        ],
+    },
+    {
+        // Sans ce menu, les raccourcis copier et coller ne marchent pas sur Mac.
+        label: 'Édition',
+        submenu: [
+            { role: 'undo', label: 'Annuler' },
+            { role: 'redo', label: 'Rétablir' },
             { type: 'separator' },
-            { role: 'quit', label: 'Quitter' },
+            { role: 'cut', label: 'Couper' },
+            { role: 'copy', label: 'Copier' },
+            { role: 'paste', label: 'Coller' },
+            { role: 'selectAll', label: 'Tout sélectionner' },
         ],
     },
     {

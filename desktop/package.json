@@ -1,7 +1,7 @@
 {
     "name": "bricomanager",
     "productName": "BricoManager",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "private": true,
     "description": "Range tes outils, suis tes projets et retrouve ce que tu as prêté",
     "author": "Guy BADE",
@@ -9,7 +9,8 @@
     "main": "src/main.cjs",
     "scripts": {
         "start": "electron .",
-        "dist": "electron-builder --win --publish never"
+        "dist": "electron-builder --win --publish never",
+        "dist:mac": "electron-builder --mac --publish never"
     },
     "build": {
         "appId": "fr.bricomanager.app",
@@ -52,6 +53,29 @@
                 "fr_FR"
             ],
             "artifactName": "BricoManager-Setup.${ext}"
+        },
+        "mac": {
+            "target": [
+                {
+                    "target": "dmg",
+                    "arch": [
+                        "arm64"
+                    ]
+                }
+            ],
+            "category": "public.app-category.utilities",
+            "icon": "icons/icon.png",
+            "identity": "-",
+            "hardenedRuntime": false,
+            "gatekeeperAssess": false,
+            "extendInfo": {
+                "CFBundleDevelopmentRegion": "fr",
+                "NSDocumentsFolderUsageDescription": "BricoManager garde chaque jour une copie de ton atelier dans Documents."
+            }
+        },
+        "dmg": {
+            "title": "BricoManager",
+            "artifactName": "BricoManager-Mac.${ext}"
         }
     },
     "devDependencies": {

@@ -18,12 +18,12 @@ export function BackupSection() {
         <section>
             <h2>Sauvegarde</h2>
             <p>
-                Tes outils sont enregistrés en ligne : tu les retrouves sur ton téléphone et sur ton PC. Tu peux aussi
+                Tes outils sont enregistrés en ligne : tu les retrouves sur ton téléphone et sur ton ordinateur. Tu peux aussi
                 en garder une copie, photos comprises.
             </p>
             {pc && (
                 <p>
-                    Une copie est gardée chaque jour sur ce PC.{' '}
+                    Une copie est gardée chaque jour sur cet ordinateur.{' '}
                     <button className="button-plain" onClick={() => void pc.openBackups()}>
                         Voir les copies
                     </button>

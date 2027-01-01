@@ -112,7 +112,7 @@ test('garde une copie par jour, qui permet de tout retrouver', async () => {
     await expect(pc.getByText('Outil supprimé')).toBeVisible();
 
     await open(pc, 'Compte');
-    await expect(pc.getByText('Une copie est gardée chaque jour sur ce PC')).toBeVisible();
+    await expect(pc.getByText('Une copie est gardée chaque jour sur cet ordinateur')).toBeVisible();
     await pc.getByLabel('Récupérer une copie').setInputFiles(copy!);
     await pc.getByRole('button', { name: 'Remplacer' }).click();
     await expect(pc.getByText('Copie récupérée')).toBeVisible();
@@ -172,4 +172,14 @@ test('sans réglage de test, l’app installée ouvre le vrai site', async () =>
     await expect(pc.getByRole('button', { name: 'Se connecter' })).toBeVisible({ timeout: 30_000 });
     const { adresse } = JSON.parse(fs.readFileSync(path.join(desktop, 'adresse.json'), 'utf8'));
     expect(new URL(pc.url()).origin).toBe(adresse);
+});
+
+test('copier et coller au clavier marchent', async () => {
+    const pc = await start();
+    const email = pc.getByLabel('E-mail');
+    await email.fill('guy@test.fr');
+    await email.press('ControlOrMeta+a');
+    await email.press('ControlOrMeta+c');
+    await pc.getByLabel('Mot de passe').press('ControlOrMeta+v');
+    await expect(pc.getByLabel('Mot de passe')).toHaveValue('guy@test.fr');
 });
