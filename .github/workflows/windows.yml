@@ -1,7 +1,7 @@
 name: Apps Windows et Mac
 on:
     push:
-        branches: [main, app-mac]
+        branches: [main]
         tags: ['v*']
         paths: ['desktop/**', 'web/**', 'server/**', '.github/workflows/windows.yml']
     workflow_dispatch:

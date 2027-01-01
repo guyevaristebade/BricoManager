@@ -80,7 +80,11 @@ const menu = Menu.buildFromTemplate([
     {
         label: 'Fichier',
         submenu: [
-            { label: 'Actualiser', accelerator: mac ? 'Cmd+R' : 'F5', click: () => window?.loadURL(start).catch(() => {}) },
+            {
+                label: 'Actualiser',
+                accelerator: mac ? 'Cmd+R' : 'F5',
+                click: () => window?.loadURL(start).catch(() => {}),
+            },
             { label: 'Ouvrir le dossier des copies', click: openBackups },
             ...(mac ? [] : [{ type: 'separator' }, { role: 'quit', label: 'Quitter' }]),
         ],
