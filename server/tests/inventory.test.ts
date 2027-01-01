@@ -226,3 +226,19 @@ describe('projets', () => {
         expect((await set([]).expect(200)).body.data.tools).toEqual([]);
     });
 });
+
+describe('place restante', () => {
+    it('donne la taille de la base et compte seulement ses propres photos', async () => {
+        const [user, other] = [await createUser(), await createUser()];
+        const tool = await createTool(user.id);
+        await user
+            .patch(`/tools/${tool.id}`)
+            .attach('image', await photo(), 'photo.jpg')
+            .expect(200);
+        const { data } = (await user.get('/users/me/storage').expect(200)).body;
+        expect(data.usedBytes).toBeGreaterThan(1_000_000);
+        expect(data).toMatchObject({ photos: 1, maxPhotos: 500 });
+        expect((await other.get('/users/me/storage')).body.data.photos).toBe(0);
+        await request(app).get('/api/v1/users/me/storage').expect(401);
+    });
+});

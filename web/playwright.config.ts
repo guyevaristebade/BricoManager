@@ -23,6 +23,7 @@ export default defineConfig({
                 PORT: '3001',
                 TRUST_PROXY: '1',
                 RATE_LIMIT: '100000',
+                STORAGE_LIMIT_MB: '1024',
                 DATABASE_URL: databaseUrl,
                 ACCESS_TOKEN_SECRET: 'secret-de-test-de-plus-de-32-caracteres',
             },

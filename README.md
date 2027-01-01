@@ -98,6 +98,7 @@ Variables du projet Vercel :
 | `ACCESS_TOKEN_SECRET` | 32 caractères aléatoires ou plus                          |
 | `ALLOWED_EMAILS`      | Comptes admis, séparés par des virgules                   |
 | `MAX_ACCOUNTS`        | `2` : l'inscription se ferme après deux comptes           |
+| `STORAGE_LIMIT_MB`    | `1024` : place offerte par Neon, pour la jauge de l'accueil |
 | `CLIENT_IP_HEADER`    | `x-real-ip`                                               |
 
 Vercel refuse les envois de plus de 4,5 Mo : le navigateur réduit donc les grandes photos avant de les envoyer.

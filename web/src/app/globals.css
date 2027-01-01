@@ -865,6 +865,12 @@ main.empty {
 .home-grid h2 {
     margin-bottom: 0.9rem;
 }
+.storage {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 480px;
+    margin-top: 3rem;
+}
 .rows li {
     border-top: 1px solid var(--line);
 }

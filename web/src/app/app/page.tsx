@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Empty, Loaded, Page } from '@/components/Page';
+import { Storage } from '@/components/Storage';
 import { Tape } from '@/components/Tape';
 import { activeLoans, daysLate, dueLabel, fullName, plural } from '@/lib/format';
 import { useSession } from '@/lib/session';
@@ -100,6 +101,7 @@ export default function HomePage() {
                     </div>
                 )}
             </Loaded>
+            <Storage />
         </Page>
     );
 }

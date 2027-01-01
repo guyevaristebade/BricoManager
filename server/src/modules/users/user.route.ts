@@ -7,4 +7,5 @@ import { updateUserSchema } from './user.dto';
 export const userRouter = Router();
 
 userRouter.get('/me', userController.getMe);
+userRouter.get('/me/storage', userController.getStorage);
 userRouter.patch('/me', createUserLimiter(), validateBody(updateUserSchema), userController.updateMe);

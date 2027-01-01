@@ -68,3 +68,9 @@ export interface Loan {
         tool: { id: string; toolName: string; toolImageUrl: string | null };
     }[];
 }
+export interface StorageUse {
+    usedBytes: number;
+    limitBytes: number | null;
+    photos: number;
+    maxPhotos: number;
+}
