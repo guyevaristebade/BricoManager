@@ -12,7 +12,7 @@
         "dev": "tsx watch src/server.ts",
         "build": "prisma generate && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
         "start": "node dist/server.js",
-        "vercel-build": "npm run build && prisma migrate deploy && npm run db:seed",
+        "vercel-build": "npm run build && DATABASE_URL=\"${DIRECT_URL:-$DATABASE_URL}\" prisma migrate deploy && npm run db:seed",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
         "test:watch": "vitest",
@@ -30,6 +30,7 @@
     "dependencies": {
         "@prisma/adapter-pg": "^6.19.3",
         "@prisma/client": "^6.19.3",
+        "@vercel/functions": "^4.0.10",
         "bcryptjs": "^3.0.3",
         "cookie-parser": "^1.4.7",
         "cors": "^2.8.6",

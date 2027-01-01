@@ -82,16 +82,17 @@ La base des parcours complets doit être migrée et contenir les catégories (`d
 Mets leurs e-mails dans la variable `ALLOWED_EMAILS` de l'API, séparés par des virgules. Eux seuls peuvent alors
 s'inscrire et se connecter. Retirer un e-mail de la liste coupe son accès en 15 minutes au plus.
 
-## Mettre en ligne gratuitement : Vercel et Prisma Postgres
+## Mettre en ligne gratuitement : Vercel et Neon
 
-`vercel.json` place le site et l'API dans un seul projet Vercel, à la même adresse. La base est chez Prisma Postgres.
+`vercel.json` place le site et l'API dans un seul projet Vercel, à la même adresse. La base PostgreSQL est chez Neon.
 Chaque envoi sur `main` applique les migrations et met le site à jour.
 
 Variables du projet Vercel :
 
 | Variable              | Valeur                                                    |
 | --------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`        | Ajoutée par Vercel quand on relie la base au projet       |
+| `DATABASE_URL`        | Adresse Neon avec « -pooler », pour l'API                 |
+| `DIRECT_URL`          | La même sans « -pooler », pour les migrations             |
 | `ACCESS_TOKEN_SECRET` | 32 caractères aléatoires ou plus                          |
 | `ALLOWED_EMAILS`      | Comptes admis, séparés par des virgules                   |
 | `CLIENT_IP_HEADER`    | `x-real-ip`                                               |
