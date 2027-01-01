@@ -30,6 +30,8 @@ export const envSchema = z.object({
                 .map((email) => email.trim().toLowerCase())
                 .filter(Boolean)
         ),
+    // Nombre maximum de comptes. Une fois atteint, l'inscription est fermée. Absent : pas de limite.
+    MAX_ACCOUNTS: z.coerce.number().int().positive().optional(),
     // En-tête où l'hébergeur écrit l'adresse IP du visiteur, si ce n'est pas X-Forwarded-For
     CLIENT_IP_HEADER: z.string().toLowerCase().min(1).optional(),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),

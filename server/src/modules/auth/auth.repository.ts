@@ -5,7 +5,16 @@ export const authRepository = {
     findByEmail: (email: string) => prisma.user.findUnique({ where: { email } }),
     findById: (id: string) => prisma.user.findUnique({ where: { id } }),
 
-    createUser: (data: RegisterInput) => prisma.user.create({ data: { ...data, profile: { create: {} } } }),
+    // Renvoie null si le nombre maximum de comptes est atteint.
+    createUser: (data: RegisterInput, max?: number) =>
+        prisma.$transaction(async (tx) => {
+            if (max) {
+                // Une inscription à la fois : sinon, deux personnes pourraient prendre la dernière place ensemble.
+                await tx.$executeRaw`SELECT pg_advisory_xact_lock(20270101)`;
+                if ((await tx.user.count()) >= max) return null;
+            }
+            return tx.user.create({ data: { ...data, profile: { create: {} } } });
+        }),
 
     openSession: (userId: string, tokenHash: string, expiresAt: Date) =>
         prisma.$transaction([

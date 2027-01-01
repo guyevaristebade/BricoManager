@@ -82,6 +82,8 @@ La base des parcours complets doit être migrée et contenir les catégories (`d
 Mets leurs e-mails dans la variable `ALLOWED_EMAILS` de l'API, séparés par des virgules. Eux seuls peuvent alors
 s'inscrire et se connecter. Retirer un e-mail de la liste coupe son accès en 15 minutes au plus.
 
+`MAX_ACCOUNTS` limite le nombre de comptes, avec ou sans liste d'e-mails. Supprimer un compte libère sa place.
+
 ## Mettre en ligne gratuitement : Vercel et Neon
 
 `vercel.json` place le site et l'API dans un seul projet Vercel, à la même adresse. La base PostgreSQL est chez Neon.
@@ -95,6 +97,7 @@ Variables du projet Vercel :
 | `DIRECT_URL`          | La même sans « -pooler », pour les migrations             |
 | `ACCESS_TOKEN_SECRET` | 32 caractères aléatoires ou plus                          |
 | `ALLOWED_EMAILS`      | Comptes admis, séparés par des virgules                   |
+| `MAX_ACCOUNTS`        | `2` : l'inscription se ferme après deux comptes           |
 | `CLIENT_IP_HEADER`    | `x-real-ip`                                               |
 
 Vercel refuse les envois de plus de 4,5 Mo : le navigateur réduit donc les grandes photos avant de les envoyer.

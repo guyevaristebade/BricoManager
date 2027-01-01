@@ -159,6 +159,36 @@ describe('atelier privé', () => {
     });
 });
 
+describe('nombre de comptes limité', () => {
+    beforeEach(() => {
+        env.MAX_ACCOUNTS = 2;
+    });
+    afterEach(() => {
+        env.MAX_ACCOUNTS = undefined;
+    });
+    const register = (email: string) => post('/register', { ...account, email });
+
+    it('ferme l’inscription après deux comptes, sans gêner leur connexion', async () => {
+        await register('un@test.fr').expect(201);
+        await register('deux@test.fr').expect(201);
+        await register('trois@test.fr').expect(403);
+        await post('/login', { email: 'un@test.fr', password: PASSWORD }).expect(200);
+    });
+
+    it('tient quand plusieurs personnes s’inscrivent en même temps', async () => {
+        const replies = await Promise.all([1, 2, 3, 4, 5].map((n) => register(`p${n}@test.fr`)));
+        expect(replies.filter(({ status }) => status === 201)).toHaveLength(2);
+        expect(await prisma.user.count()).toBe(2);
+    });
+
+    it('libère une place quand un compte est supprimé', async () => {
+        await register('un@test.fr').expect(201);
+        await register('deux@test.fr').expect(201);
+        await prisma.user.delete({ where: { email: 'un@test.fr' } });
+        await register('trois@test.fr').expect(201);
+    });
+});
+
 describe('session', () => {
     it('stocke seulement l’empreinte du jeton', async () => {
         const token = cookieOf(await post('/register', account)).split('=')[1]!;

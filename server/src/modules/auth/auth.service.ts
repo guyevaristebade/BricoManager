@@ -38,10 +38,9 @@ export const authService = {
     register: async (data: RegisterInput) => {
         requireAllowed(data.email);
         if (await authRepository.findByEmail(data.email)) throw conflict('Un compte existe déjà avec cet e-mail');
-        const user = await authRepository.createUser({
-            ...data,
-            password: await bcrypt.hash(data.password, BCRYPT_COST),
-        });
+        const password = await bcrypt.hash(data.password, BCRYPT_COST);
+        const user = await authRepository.createUser({ ...data, password }, env.MAX_ACCOUNTS);
+        if (!user) throw forbidden('Tous les comptes de cet atelier sont déjà pris');
         return openSession(user.id);
     },
 
