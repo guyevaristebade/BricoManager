@@ -81,4 +81,8 @@ jobs:
                   Il faut Windows 10 ou 11 (64 bits) et une connexion internet.
                   FIN
                   echo "Empreinte SHA-256 : \`$(sha256sum BricoManager-Setup.exe | cut -d' ' -f1)\`" >> notes.md
-                  gh release create "$GITHUB_REF_NAME" BricoManager-Setup.exe --title "BricoManager ${GITHUB_REF_NAME#v} pour Windows" --notes-file notes.md --latest
+                  # La version peut avoir été créée à la main sur GitHub, ce qui crée aussi le tag.
+                  title="BricoManager ${GITHUB_REF_NAME#v} pour Windows"
+                  gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md --latest
+                  gh release upload "$GITHUB_REF_NAME" BricoManager-Setup.exe --clobber
+                  gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md --draft=false --latest
