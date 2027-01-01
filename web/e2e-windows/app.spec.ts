@@ -165,3 +165,11 @@ test('un deuxième clic sur l’icône ne lance pas une deuxième app', async ()
     await expect.poll(() => second.exitCode, { timeout: 20_000 }).not.toBeNull();
     expect(running[0]!.exitCode).toBeNull();
 });
+
+test('sans réglage de test, l’app installée ouvre le vrai site', async () => {
+    test.skip(!process.env.APP_EXE, 'Seulement avec l’app installée');
+    const pc = await start('');
+    await expect(pc.getByRole('button', { name: 'Se connecter' })).toBeVisible({ timeout: 30_000 });
+    const { adresse } = JSON.parse(fs.readFileSync(path.join(desktop, 'adresse.json'), 'utf8'));
+    expect(new URL(pc.url()).origin).toBe(adresse);
+});
